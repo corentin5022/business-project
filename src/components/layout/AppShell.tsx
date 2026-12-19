@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useTheme } from '../../hooks/useTheme'
 import { useOnline } from '../../hooks/useOnline'
@@ -26,6 +26,9 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
   const { data: profile } = useProfile()
   const { data: projects = [] } = useProjects(info.workspace.id)
   const [creating, setCreating] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const location = useLocation()
+  useEffect(() => { setMenuOpen(false) }, [location.pathname, location.search])
   const searchRef = useRef<HTMLInputElement>(null)
   const [search, setSearch] = useState('')
   const { data: unread } = useUnread()
@@ -41,9 +44,8 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
   useRealtimeSync()
   useNotificationListener()
 
-  return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
-      <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col gap-1 overflow-y-auto border-r border-slate-200 p-3 dark:border-slate-800">
+  const sidebarContent = (
+    <>
         <div className="mb-3 px-3 pt-1">
           <p className="text-xs uppercase tracking-wide text-slate-400">Espace</p>
           <div className="flex items-center justify-between"><p className="font-semibold">{info.workspace.name}</p><NotificationBell /></div>
@@ -85,14 +87,37 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
           <button onClick={toggle} className={plain}>Mode {dark ? 'clair' : 'sombre'}</button>
           <button onClick={() => supabase.auth.signOut()} className={plain}>Se déconnecter</button>
         </div>
+    </>
+  )
+
+  return (
+    <div className="flex min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-1 overflow-y-auto border-r border-slate-200 p-3 md:flex dark:border-slate-800">
+        {sidebarContent}
       </aside>
+      {menuOpen && (
+        <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+          <button className="absolute inset-0 bg-black/50" aria-label="Fermer le menu" onClick={() => setMenuOpen(false)} />
+          <nav className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col gap-1 overflow-y-auto bg-slate-50 p-3 shadow-xl dark:bg-slate-900" style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}>
+            <button onClick={() => setMenuOpen(false)} aria-label="Fermer le menu" className="mb-1 self-end rounded-lg px-3 py-1 text-xl hover:bg-slate-200 dark:hover:bg-slate-800">✕</button>
+            {sidebarContent}
+          </nav>
+        </div>
+      )}
       <div className="flex min-w-0 flex-1 flex-col">
+        {/* Barre du haut sur téléphone */}
+        <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-slate-200 bg-slate-50/95 px-3 py-2 backdrop-blur md:hidden dark:border-slate-800 dark:bg-slate-900/95" style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}>
+          <button onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu" aria-expanded={menuOpen} className="rounded-lg px-3 py-2 text-xl leading-none hover:bg-slate-200 dark:hover:bg-slate-800">☰</button>
+          <span className="flex-1 truncate font-semibold">{info.workspace.name}</span>
+          <NavLink to="/recherche" aria-label="Recherche" className="rounded-lg px-3 py-2 text-lg leading-none hover:bg-slate-200 dark:hover:bg-slate-800">🔍</NavLink>
+          <NotificationBell />
+        </header>
         {!online && (
           <div role="alert" className="bg-red-600 px-4 py-2 text-center text-sm text-white">
             Connexion internet perdue. L'appli a besoin d'internet : elle reprendra dès le retour du réseau.
           </div>
         )}
-        <main className="flex-1 p-8"><Outlet /></main>
+        <main className="min-w-0 flex-1 p-4 md:p-8"><Outlet /></main>
       </div>
       {creating && (
         <ProjectFormModal workspaceId={info.workspace.id} onClose={() => setCreating(false)}

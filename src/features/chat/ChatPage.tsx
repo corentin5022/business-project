@@ -25,6 +25,8 @@ const hourLabel = (iso: string) =>
 
 export default function ChatPage({ info }: { info: NonNullable<WorkspaceInfo> }) {
   const { channelId } = useParams()
+  const [showChannels, setShowChannels] = useState(false) // téléphone : liste des canaux ou conversation
+  useEffect(() => { setShowChannels(false) }, [channelId])
   const [search] = useSearchParams()
   const navigate = useNavigate()
   const qc = useQueryClient()
@@ -123,8 +125,8 @@ export default function ChatPage({ info }: { info: NonNullable<WorkspaceInfo> })
   const canDeleteChannel = channel?.kind === 'topic' && (channel.created_by === uid || info.role === 'admin')
 
   return (
-    <div className="-m-8 flex h-screen">
-      <nav aria-label="Canaux" className="w-56 shrink-0 overflow-y-auto border-r border-slate-200 p-3 dark:border-slate-800">
+    <div className="-m-4 flex h-[calc(100dvh-3.5rem)] md:-m-8 md:h-screen">
+      <nav aria-label="Canaux" className={(showChannels ? 'block' : 'hidden') + ' w-full shrink-0 overflow-y-auto border-slate-200 p-3 md:block md:w-56 md:border-r dark:border-slate-800'}>
         {grouped.map((g) => (
           <div key={g.title || 'général'} className="mb-3">
             {g.title && (
@@ -152,13 +154,14 @@ export default function ChatPage({ info }: { info: NonNullable<WorkspaceInfo> })
         ))}
       </nav>
 
-      <section className="flex min-w-0 flex-1 flex-col">
+      <section className={(showChannels ? 'hidden' : 'flex') + ' min-w-0 flex-1 flex-col md:flex'}>
         {!channel ? (
           <p className="p-8 text-slate-500">Canal introuvable.</p>
         ) : (
           <>
-            <header className="flex items-center justify-between border-b border-slate-200 px-5 py-3 dark:border-slate-800">
-              <div>
+            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 md:px-5 dark:border-slate-800">
+              <button className="rounded-lg px-2 py-1 text-sm text-indigo-600 hover:bg-slate-100 md:hidden dark:text-indigo-400 dark:hover:bg-slate-800" onClick={() => setShowChannels(true)}>‹ Canaux</button>
+              <div className="min-w-0 flex-1">
                 <h1 className="text-lg font-semibold"># {channel.name}</h1>
                 <p className="text-xs text-slate-400">
                   {channel.kind === 'general' ? 'Tout le groupe' : channel.kind === 'project' ? 'Canal du projet' : 'Canal libre'}
@@ -204,7 +207,7 @@ export default function ChatPage({ info }: { info: NonNullable<WorkspaceInfo> })
       </section>
 
       {threadParent && channel && (
-        <aside className="flex w-80 shrink-0 flex-col border-l border-slate-200 dark:border-slate-800" aria-label="Fil de discussion">
+        <aside className="fixed inset-0 z-40 flex flex-col bg-slate-50 md:static md:z-auto md:w-80 md:shrink-0 md:border-l md:border-slate-200 md:bg-transparent dark:bg-slate-900 md:dark:border-slate-800 md:dark:bg-transparent" aria-label="Fil de discussion">
           <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
             <h2 className="font-semibold">Fil de discussion</h2>
             <button onClick={() => setThread(null)} aria-label="Fermer le fil" className="rounded px-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700">✕</button>

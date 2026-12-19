@@ -95,7 +95,7 @@ function TaskForm({ task, projectId, people, onClose }: Props & { task: Task | u
         <input className={inputCls + ' text-lg font-medium'} placeholder="Titre de la tâche" required autoFocus
           value={titleV} onChange={(e) => setTitle(e.target.value)} />
         <textarea className={inputCls} rows={4} placeholder="Description" value={description} onChange={(e) => setDescription(e.target.value)} />
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
           <label className="text-sm">Début
             <input type="date" className={inputCls} value={start} onChange={(e) => setStart(e.target.value)} /></label>
           <label className="text-sm">Deadline (date + heure)

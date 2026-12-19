@@ -9,7 +9,7 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(data.title || 'Business Project', {
       body: data.body || '',
       tag: data.tag,
-      icon: new URL('favicon.svg', self.registration.scope).href,
+      icon: new URL('icon-192.png', self.registration.scope).href,
       data: { link: data.link || null },
     }),
   )
@@ -32,3 +32,6 @@ self.addEventListener('notificationclick', (event) => {
     }),
   )
 })
+
+// Requis par certains navigateurs pour proposer « Installer l'appli ». Aucune mise en cache : l'appli exige internet.
+self.addEventListener('fetch', () => {})

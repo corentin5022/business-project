@@ -54,7 +54,7 @@ export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo>
 
   const tabBtn = (t: Tab, label: string) => (
     <button onClick={() => setTab(t)} aria-pressed={tab === t}
-      className={'rounded-lg px-3 py-1.5 text-sm ' + (tab === t ? 'bg-indigo-600 text-white' : 'hover:bg-slate-200 dark:hover:bg-slate-700')}>{label}</button>
+      className={'shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm ' + (tab === t ? 'bg-indigo-600 text-white' : 'hover:bg-slate-200 dark:hover:bg-slate-700')}>{label}</button>
   )
 
   const upcoming = tasks.filter((t) => t.due_at && t.status !== 'done').slice(0, 6)
@@ -72,7 +72,7 @@ export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo>
           <button className={primaryBtn} onClick={() => setDialog({ taskId: null })}>+ Tâche</button>
         </div>
       </div>
-      <div className="mt-4 flex gap-1">{tabBtn('overview', "Vue d'ensemble")}{tabBtn('kanban', 'Kanban')}{tabBtn('list', 'Liste')}{tabBtn('calendar', 'Calendrier')}{tabBtn('gantt', 'Gantt')}{tabBtn('files', 'Fichiers')}{tabBtn('notes', 'Notes')}{tabBtn('canva', 'Canva')}</div>
+      <div className="mt-4 flex gap-1 overflow-x-auto pb-1">{tabBtn('overview', "Vue d'ensemble")}{tabBtn('kanban', 'Kanban')}{tabBtn('list', 'Liste')}{tabBtn('calendar', 'Calendrier')}{tabBtn('gantt', 'Gantt')}{tabBtn('files', 'Fichiers')}{tabBtn('notes', 'Notes')}{tabBtn('canva', 'Canva')}</div>
 
       <div className="mt-5">
         {tab === 'overview' && (
