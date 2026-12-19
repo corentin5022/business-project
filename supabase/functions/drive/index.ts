@@ -4,6 +4,8 @@
 //   DELETE ?id=<files.id>                                                     -> met à la corbeille Drive + supprime la ligne
 // L'appli ne parle JAMAIS à Google : elle envoie son jeton de connexion Supabase, la fonction vérifie
 // les droits (via les règles RLS de l'utilisateur) puis agit avec le compte Google du groupe.
+//   GET  ?action=quota                                                        -> espace Drive utilisé / disponible
+//   POST ?action=export (JSON {workspace_id})                                 -> (admin) archive JSON + CSV dans « Business Project / Exports »
 // Secrets : GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN
 // (SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY sont fournis automatiquement.)
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -80,6 +82,93 @@ async function purgeQueue() {
   }
 }
 
+// ---------- Export des données ----------
+async function fetchAll(table: string, build: (q: any) => any = (q) => q): Promise<any[]> {
+  const out: any[] = []
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await build(admin.from(table).select('*')).range(from, from + 999)
+    if (error) throw new Error(table + ' : ' + error.message)
+    out.push(...(data ?? []))
+    if (!data || data.length < 1000) break
+  }
+  return out
+}
+const chunks = <T,>(a: T[], n = 200) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n))
+async function fetchIn(table: string, col: string, ids: string[]): Promise<any[]> {
+  const out: any[] = []
+  for (const c of chunks(ids)) out.push(...(await fetchAll(table, (q) => q.in(col, c))))
+  return out
+}
+// CSV à la française : séparateur « ; » et BOM pour qu'Excel affiche bien les accents.
+function csv(headers: string[], rows: (string | number | null | undefined)[][]): string {
+  const cell = (v: unknown) => { const t = v == null ? '' : String(v); return /[";\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t }
+  return '\ufeff' + [headers, ...rows].map((r) => r.map(cell).join(';')).join('\r\n') + '\r\n'
+}
+async function uploadText(name: string, mime: string, content: string, parent: string) {
+  const boundary = 'bp' + crypto.randomUUID().replace(/-/g, '')
+  const body = `--${boundary}\r\ncontent-type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: [parent] })}\r\n--${boundary}\r\ncontent-type: ${mime}; charset=UTF-8\r\n\r\n${content}\r\n--${boundary}--`
+  const r = await g('/files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'content-type': `multipart/related; boundary=${boundary}` }, body: new TextEncoder().encode(body) }, true)
+  const d = await r.json()
+  if (!d.id) throw new Error('Envoi de ' + name + ' vers Drive impossible : ' + (d.error?.message ?? r.status))
+}
+
+async function runExport(workspaceId: string) {
+  const { data: ws } = await admin.from('workspaces').select('name').eq('id', workspaceId).single()
+  const members = await fetchAll('workspace_members', (q) => q.eq('workspace_id', workspaceId))
+  const profiles = members.length ? await fetchIn('profiles', 'id', members.map((m) => m.user_id)) : []
+  const who = new Map<string, string>(profiles.map((p) => [p.id, `${p.first_name} ${p.last_name}`.trim()]))
+  const name = (id: string | null) => (id ? who.get(id) ?? '' : '')
+
+  const projects = await fetchAll('projects', (q) => q.eq('workspace_id', workspaceId))
+  const pIds = projects.map((p) => p.id)
+  const pName = new Map<string, string>(projects.map((p) => [p.id, p.name]))
+  const tasks = pIds.length ? await fetchIn('tasks', 'project_id', pIds) : []
+  const tIds = tasks.map((t) => t.id)
+  const [assignees, subtasks, comments, history, deps] = await Promise.all(
+    ['task_assignees', 'subtasks', 'task_comments', 'task_deadline_history', 'task_dependencies'].map((t) => (tIds.length ? fetchIn(t, 'task_id', tIds) : Promise.resolve([]))))
+  const channels = await fetchAll('channels', (q) => q.eq('workspace_id', workspaceId))
+  const cName = new Map<string, string>(channels.map((c) => [c.id, c.name]))
+  const messages = channels.length ? await fetchIn('messages', 'channel_id', channels.map((c) => c.id)) : []
+  const reactions = messages.length ? await fetchIn('message_reactions', 'message_id', messages.map((m) => m.id)) : []
+  const notes = (await fetchAll('notes', (q) => q.eq('workspace_id', workspaceId))).map(({ ydoc: _y, fts: _f, ...n }) => n)
+  const canva = (await fetchAll('canva_links', (q) => q.eq('workspace_id', workspaceId))).map(({ fts: _f, ...c }) => c)
+  const files = (await fetchAll('files', (q) => q.eq('workspace_id', workspaceId))).map(({ fts: _f, ...x }) => x)
+
+  const stamp = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Paris' }).replace(/:\d\d$/, '').replace(' ', '_').replace(':', 'h')
+  const exports = await folder('exports', 'Exports', 'root', ROOT_NAME)
+  const dir = await createFolder('Export ' + stamp, exports)
+
+  const tTitle = new Map<string, string>(tasks.map((t) => [t.id, t.title]))
+  const data = {
+    exported_at: new Date().toISOString(), workspace: ws?.name,
+    members: members.map((m) => ({ ...m, name: name(m.user_id) })),
+    projects, tasks: tasks.map(({ fts: _f, ...t }) => ({
+      ...t, assignees: assignees.filter((a) => a.task_id === t.id).map((a) => name(a.user_id)),
+      subtasks: subtasks.filter((x) => x.task_id === t.id),
+      comments: comments.filter((x) => x.task_id === t.id).map((c) => ({ ...c, author: name(c.author_id) })),
+      deadline_history: history.filter((x) => x.task_id === t.id).map((h) => ({ ...h, changed_by_name: name(h.changed_by) })),
+      depends_on: deps.filter((d) => d.task_id === t.id).map((d) => tTitle.get(d.depends_on_task_id) ?? d.depends_on_task_id),
+    })),
+    channels, messages: messages.map(({ fts: _f, ...m }) => ({ ...m, author: name(m.author_id), reactions: reactions.filter((r) => r.message_id === m.id) })),
+    notes, canva_links: canva, files,
+  }
+  await uploadText('export.json', 'application/json', JSON.stringify(data, null, 2), dir)
+  await uploadText('taches.csv', 'text/csv', csv(
+    ['Projet', 'Titre', 'Description', 'Statut', 'Priorité', 'Début', 'Échéance', 'Responsables', 'Sous-tâches faites', 'Sous-tâches', 'Créée par', 'Créée le'],
+    data.tasks.map((t) => [pName.get(t.project_id), t.title, t.description, t.status, t.priority, t.start_date, t.due_at, t.assignees.join(', '),
+      t.subtasks.filter((x: any) => x.done).length, t.subtasks.length, name(t.created_by), t.created_at])), dir)
+  await uploadText('messages.csv', 'text/csv', csv(
+    ['Canal', 'Auteur', 'Date', 'Message', 'Réponse à un message', 'Tâche liée'],
+    messages.sort((a, b) => a.created_at.localeCompare(b.created_at)).map((m) => [cName.get(m.channel_id), name(m.author_id), m.created_at, m.body, m.parent_id ? 'oui' : '', m.task_id ? tTitle.get(m.task_id) ?? '' : ''])), dir)
+  await uploadText('notes.csv', 'text/csv', csv(
+    ['Projet', 'Titre', 'Créée par', 'Modifiée le', 'Contenu'],
+    notes.map((n) => [n.project_id ? pName.get(n.project_id) : 'Général', n.title, name(n.created_by), n.updated_at, n.text_content])), dir)
+  return {
+    folder_name: 'Export ' + stamp, folder_url: 'https://drive.google.com/drive/folders/' + dir,
+    counts: { projets: projects.length, taches: tasks.length, messages: messages.length, notes: notes.length, fichiers: files.length },
+  }
+}
+
 // ---------- Requête ----------
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
@@ -92,6 +181,22 @@ Deno.serve(async (req) => {
     if (!u?.user) return json({ error: 'Connexion requise.' }, 401)
     const uid = u.user.id
     const url = new URL(req.url)
+
+    // ----- espace Drive -----
+    if (req.method === 'GET' && url.searchParams.get('action') === 'quota') {
+      const r = await g('/about?fields=storageQuota')
+      const q = (await r.json()).storageQuota
+      if (!q) return json({ error: 'Quota Drive indisponible.' }, 502)
+      return json({ used: Number(q.usage), limit: q.limit ? Number(q.limit) : null })
+    }
+
+    // ----- export (administrateur) -----
+    if (req.method === 'POST' && url.searchParams.get('action') === 'export') {
+      const { workspace_id } = await req.json().catch(() => ({}))
+      const { data: m } = await me.from('workspace_members').select('role').eq('workspace_id', workspace_id ?? '').eq('user_id', uid).maybeSingle()
+      if (m?.role !== 'admin') return json({ error: 'Seul un administrateur peut exporter les données.' }, 403)
+      return json(await runExport(workspace_id))
+    }
 
     // ----- téléchargement -----
     if (req.method === 'GET') {

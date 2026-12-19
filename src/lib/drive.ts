@@ -58,7 +58,8 @@ export const isImage = (mime: string | null) => !!mime && /^image\/(png|jpe?g|gi
 export function formatSize(n: number): string {
   if (n < 1024) return `${n} o`
   if (n < 1024 * 1024) return `${Math.round(n / 1024)} Ko`
-  return `${(n / 1024 / 1024).toFixed(1).replace('.', ',')} Mo`
+  if (n < 1024 ** 3) return `${(n / 1024 / 1024).toFixed(1).replace('.', ',')} Mo`
+  return `${(n / 1024 ** 3).toFixed(1).replace('.', ',')} Go`
 }
 
 export function fileIcon(mime: string | null, name: string): string {
@@ -72,4 +73,27 @@ export function fileIcon(mime: string | null, name: string): string {
   if (mime?.startsWith('video/')) return '🎞️'
   if (mime?.startsWith('audio/')) return '🎵'
   return '📄'
+}
+
+export type DriveQuota = { used: number; limit: number | null }
+export async function getDriveQuota(): Promise<DriveQuota> {
+  const r = await fetch(`${base}?action=quota`, { headers: await headers() })
+  if (!r.ok) throw await failure(r)
+  return r.json()
+}
+
+export type ExportResult = {
+  folder_name: string
+  folder_url: string
+  counts: { projets: number; taches: number; messages: number; notes: number; fichiers: number }
+}
+export async function exportWorkspace(workspaceId: string): Promise<ExportResult> {
+  let r: Response
+  try {
+    r = await fetch(`${base}?action=export`, {
+      method: 'POST', headers: { ...(await headers()), 'content-type': 'application/json' }, body: JSON.stringify({ workspace_id: workspaceId }),
+    })
+  } catch { throw new Error('Connexion perdue pendant l’export. Réessaie.') }
+  if (!r.ok) throw await failure(r)
+  return r.json()
 }
