@@ -7,7 +7,12 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "electron:build-main": "esbuild electron/main.ts electron/preload.ts --bundle --platform=node --format=cjs --external:electron --outdir=dist-electron --out-extension:.js=.cjs",
+    "electron:dev": "npm run electron:build-main && cross-env ELECTRON_DEV_URL=http://localhost:5173 electron .",
+    "electron:preview": "npm run build && npm run electron:build-main && electron .",
+    "electron:smoke": "npm run build && npm run electron:build-main && cross-env ELECTRON_SMOKE=1 electron .",
+    "typecheck:electron": "tsc -p tsconfig.electron.json"
   },
   "dependencies": {
     "@fullcalendar/core": "^6.1.22",
@@ -27,9 +32,14 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "cross-env": "^10.1.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
     "oxlint": "^1.97.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",
     "vite": "^8.4.3"
-  }
+  },
+  "main": "dist-electron/main.cjs"
 }
