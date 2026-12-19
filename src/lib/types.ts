@@ -101,3 +101,16 @@ export type FileRow = {
   created_at: string
 }
 export type FileChipData = Pick<FileRow, 'id' | 'name' | 'mime_type' | 'size_bytes'>
+
+export type NoteRow = {
+  id: string
+  workspace_id: string
+  project_id: string | null
+  title: string
+  text_content: string
+  created_by: string | null
+  updated_by: string | null
+  created_at: string
+  updated_at: string
+}
+export type NoteFull = NoteRow & { ydoc: string }

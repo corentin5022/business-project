@@ -13,6 +13,8 @@ import CalendarPage from './features/tasks/CalendarPage'
 import GanttPage from './features/gantt/GanttPage'
 import ChatPage from './features/chat/ChatPage'
 import FilesPage from './features/files/FilesPage'
+import NotesPage from './features/notes/NotesPage'
+import NotePage from './features/notes/NotePage'
 import NotificationsPage from './features/notifications/NotificationsPage'
 import PreferencesPage from './features/notifications/PreferencesPage'
 import AppShell from './components/layout/AppShell'
@@ -43,6 +45,8 @@ function Protected() {
         <Route path="calendrier" element={<CalendarPage info={info} />} />
         <Route path="gantt" element={<GanttPage info={info} />} />
         <Route path="fichiers" element={<FilesPage info={info} />} />
+        <Route path="notes" element={<NotesPage info={info} />} />
+        <Route path="notes/:noteId" element={<NotePage info={info} />} />
         <Route path="chat" element={<ChatPage info={info} />} />
         <Route path="chat/:channelId" element={<ChatPage info={info} />} />
         <Route path="notifications" element={<NotificationsPage />} />

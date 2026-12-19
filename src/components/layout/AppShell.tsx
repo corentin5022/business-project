@@ -42,6 +42,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
         <NavLink to="/mes-taches" className={link}>Mes tâches</NavLink>
         <NavLink to="/calendrier" className={link}>Calendrier</NavLink>
         <NavLink to="/gantt" className={link}>Gantt</NavLink>
+        <NavLink to="/notes" className={link}>Notes</NavLink>
         <NavLink to="/fichiers" className={link}>Fichiers</NavLink>
         <NavLink to="/chat" className={link}>
           Chat{unreadTotal > 0 && <span aria-label={`${unreadTotal} messages non lus`} className="ml-auto rounded-full bg-indigo-600 px-1.5 text-xs text-white">{unreadTotal}</span>}
