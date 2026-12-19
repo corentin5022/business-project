@@ -50,7 +50,7 @@ export function useMessages(channelId: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('messages')
-        .select('*, message_reactions(user_id, emoji), task:tasks(id, project_id)')
+        .select('*, message_reactions(user_id, emoji), task:tasks(id, project_id), files(id, name, mime_type, size_bytes)')
         .eq('channel_id', channelId!)
         .order('created_at', { ascending: false })
         .limit(300)

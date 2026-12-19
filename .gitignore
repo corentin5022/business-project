@@ -34,3 +34,6 @@ release
 supabase/secrets.local.env
 
 supabase/*.env
+
+client_secret_*.json
+supabase/google-client*.json

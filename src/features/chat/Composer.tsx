@@ -3,10 +3,11 @@ import type { Profile } from '../../lib/types'
 import { inputCls, ghostBtn, primaryBtn } from '../../lib/ui'
 
 // Zone de saisie : Entrée envoie, Maj+Entrée = retour à la ligne, @ ouvre la liste des membres.
-export default function Composer({ people, placeholder, onSend, initial = '', submitLabel = 'Envoyer', onCancel }: {
+export default function Composer({ people, placeholder, onSend, initial = '', submitLabel = 'Envoyer', onCancel, attachments }: {
   people: Map<string, Profile>
   placeholder: string
-  onSend: (body: string) => Promise<void>
+  onSend: (body: string, files: File[]) => Promise<void>
+  attachments?: boolean
   initial?: string
   submitLabel?: string
   onCancel?: () => void
@@ -17,6 +18,8 @@ export default function Composer({ people, placeholder, onSend, initial = '', su
   const [pos, setPos] = useState(0)
   const [pick, setPick] = useState(0)
   const ref = useRef<HTMLTextAreaElement>(null)
+  const picker = useRef<HTMLInputElement>(null)
+  const [files, setFiles] = useState<File[]>([])
 
   const query = useMemo(() => {
     const m = /(?:^|\s)@([\p{L}-]*)$/u.exec(text.slice(0, pos))
@@ -37,9 +40,9 @@ export default function Composer({ people, placeholder, onSend, initial = '', su
 
   async function submit() {
     const body = text.trim()
-    if (!body || busy) return
+    if ((!body && files.length === 0) || busy) return
     setBusy(true); setError(null)
-    try { await onSend(body); setText('') } catch (e) { setError((e as Error).message) }
+    try { await onSend(body, files); setText(''); setFiles([]) } catch (e) { setError((e as Error).message); setFiles([]) }
     setBusy(false)
     ref.current?.focus()
   }
@@ -71,11 +74,27 @@ export default function Composer({ people, placeholder, onSend, initial = '', su
           if (e.key === 'Escape' && onCancel) onCancel()
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit() }
         }} />
+      {files.length > 0 && (
+        <ul className="mt-1 flex flex-wrap gap-1">
+          {files.map((f, i) => (
+            <li key={i} className="flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs dark:bg-slate-700">
+              📎 {f.name}
+              <button type="button" aria-label={`Retirer ${f.name}`} className="text-slate-400 hover:text-red-600" onClick={() => setFiles(files.filter((_, j) => j !== i))}>✕</button>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="mt-1 flex items-center justify-between">
         <p className="text-xs text-slate-400">Entrée pour envoyer · Maj+Entrée pour aller à la ligne · @ pour mentionner</p>
         <div className="flex gap-2">
+          {attachments && (
+            <>
+              <input ref={picker} type="file" multiple hidden onChange={(e) => { if (e.target.files) setFiles((cur) => [...cur, ...Array.from(e.target.files!)]); e.target.value = '' }} />
+              <button type="button" className={ghostBtn + ' !px-3 !py-1.5'} onClick={() => picker.current?.click()} aria-label="Joindre un fichier" title="Joindre un fichier">📎</button>
+            </>
+          )}
           {onCancel && <button type="button" className={ghostBtn} onClick={onCancel}>Annuler</button>}
-          <button type="button" className={primaryBtn + ' !px-3 !py-1.5 text-sm'} disabled={busy || !text.trim()} onClick={submit}>{submitLabel}</button>
+          <button type="button" className={primaryBtn + ' !px-3 !py-1.5 text-sm'} disabled={busy || (!text.trim() && files.length === 0)} onClick={submit}>{busy && files.length > 0 ? 'Envoi…' : submitLabel}</button>
         </div>
       </div>
       {error && <p role="alert" className="mt-1 text-sm text-red-600">{error}</p>}

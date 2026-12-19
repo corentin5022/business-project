@@ -84,4 +84,20 @@ export type ChatMessage = {
   created_at: string
   message_reactions: Reaction[]
   task: { id: string; project_id: string } | null
+  files: FileChipData[]
 }
+
+export type FileRow = {
+  id: string
+  workspace_id: string
+  project_id: string | null
+  task_id: string | null
+  message_id: string | null
+  name: string
+  mime_type: string | null
+  size_bytes: number
+  drive_file_id: string
+  uploaded_by: string | null
+  created_at: string
+}
+export type FileChipData = Pick<FileRow, 'id' | 'name' | 'mime_type' | 'size_bytes'>

@@ -12,6 +12,7 @@ import MyTasksPage from './features/tasks/MyTasksPage'
 import CalendarPage from './features/tasks/CalendarPage'
 import GanttPage from './features/gantt/GanttPage'
 import ChatPage from './features/chat/ChatPage'
+import FilesPage from './features/files/FilesPage'
 import NotificationsPage from './features/notifications/NotificationsPage'
 import PreferencesPage from './features/notifications/PreferencesPage'
 import AppShell from './components/layout/AppShell'
@@ -41,6 +42,7 @@ function Protected() {
         <Route path="mes-taches" element={<MyTasksPage info={info} />} />
         <Route path="calendrier" element={<CalendarPage info={info} />} />
         <Route path="gantt" element={<GanttPage info={info} />} />
+        <Route path="fichiers" element={<FilesPage info={info} />} />
         <Route path="chat" element={<ChatPage info={info} />} />
         <Route path="chat/:channelId" element={<ChatPage info={info} />} />
         <Route path="notifications" element={<NotificationsPage />} />

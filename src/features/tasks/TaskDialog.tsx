@@ -9,6 +9,8 @@ import { blockedMessage, unfinishedPrerequisites } from '../../lib/taskRules'
 import { ghostBtn, inputCls, primaryBtn } from '../../lib/ui'
 import { useComments, useDeadlineHistory, useDependencies, useSubtasks, useTask, useTasks } from '../../hooks/useProjects'
 import { useAuth } from '../auth/AuthProvider'
+import { useWorkspace } from '../../hooks/useData'
+import FilesPanel from '../files/FilesPanel'
 import Modal from '../../components/ui/Modal'
 
 type Props = {
@@ -138,6 +140,7 @@ function Side({ task, projectTasks, deps, people, refresh }: {
   refresh: () => Promise<unknown>
 }) {
   const { session } = useAuth()
+  const { data: wsInfo } = useWorkspace()
   const { data: subtasks = [] } = useSubtasks(task.id)
   const { data: comments = [] } = useComments(task.id)
   const { data: history = [] } = useDeadlineHistory(task.id)
@@ -171,6 +174,13 @@ function Side({ task, projectTasks, deps, people, refresh }: {
           <input className={inputCls} placeholder="Ajouter…" value={newSub} onChange={(e) => setNewSub(e.target.value)} />
         </form>
       </section>
+
+      {wsInfo && (
+        <section className={sec}>
+          <h3 className="mb-1 font-medium">Fichiers</h3>
+          <FilesPanel workspaceId={wsInfo.workspace.id} projectId={task.project_id} taskId={task.id} people={people} isAdmin={wsInfo.role === 'admin'} compact />
+        </section>
+      )}
 
       <section className={sec}>
         <h3 className="mb-1 font-medium">Dépend de</h3>

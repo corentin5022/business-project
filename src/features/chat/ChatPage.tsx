@@ -13,6 +13,8 @@ import Modal from '../../components/ui/Modal'
 import { ghostBtn, inputCls, primaryBtn } from '../../lib/ui'
 import MessageBody from './MessageBody'
 import Composer from './Composer'
+import FileLink from '../files/FileLink'
+import { uploadFile } from '../../lib/drive'
 
 const EMOJIS = ['👍', '❤️', '😂', '🎉', '👀', '✅']
 
@@ -79,10 +81,17 @@ export default function ChatPage({ info }: { info: NonNullable<WorkspaceInfo> })
     return general ? <Navigate to={`/chat/${general.id}`} replace /> : <p className="text-slate-500">Chargement du chat…</p>
   }
 
-  async function send(body: string, parentId: string | null) {
-    const { error } = await supabase.from('messages').insert({ channel_id: channel!.id, author_id: uid, body, parent_id: parentId })
+  async function send(body: string, parentId: string | null, files: File[] = []) {
+    const text = body || '📎 ' + files.map((f) => f.name).join(', ')
+    const { data, error } = await supabase.from('messages').insert({ channel_id: channel!.id, author_id: uid, body: text.slice(0, 4000), parent_id: parentId }).select('id').single()
     if (error) throw new Error(frenchError(error.message))
+    const failed: string[] = []
+    for (const f of files) {
+      try { await uploadFile(f, { messageId: data.id }) } catch (e) { failed.push(`${f.name} (${(e as Error).message})`) }
+    }
     qc.invalidateQueries({ queryKey: ['messages', channel!.id] })
+    qc.invalidateQueries({ queryKey: ['files'] })
+    if (failed.length) throw new Error('Message envoyé, mais fichier non envoyé : ' + failed.join(' ; '))
   }
 
   async function react(m: ChatMessage, emoji: string) {
@@ -188,7 +197,7 @@ export default function ChatPage({ info }: { info: NonNullable<WorkspaceInfo> })
               <div ref={bottom} />
             </div>
             <div className="border-t border-slate-200 p-4 dark:border-slate-800">
-              <Composer people={people} placeholder={`Écrire dans # ${channel.name}`} onSend={(b) => send(b, null)} />
+              <Composer people={people} placeholder={`Écrire dans # ${channel.name}`} onSend={(b, f) => send(b, null, f)} attachments />
             </div>
           </>
         )}
@@ -212,7 +221,7 @@ export default function ChatPage({ info }: { info: NonNullable<WorkspaceInfo> })
             ))}
           </div>
           <div className="border-t border-slate-200 p-3 dark:border-slate-800">
-            <Composer people={people} placeholder="Répondre…" onSend={(b) => send(b, threadParent.id)} />
+            <Composer people={people} placeholder="Répondre…" onSend={(b, f) => send(b, threadParent.id, f)} attachments />
           </div>
         </aside>
       )}
@@ -270,7 +279,10 @@ function MessageRow({ m, people, uid, compact, highlighted, replies, inThread, o
               setEditing(false); onChanged()
             }} />
         ) : (
-          <p className="whitespace-pre-wrap break-words text-sm"><MessageBody body={m.body} people={people} /></p>
+          !(m.files.length > 0 && m.body.startsWith('📎 ')) && <p className="whitespace-pre-wrap break-words text-sm"><MessageBody body={m.body} people={people} /></p>
+        )}
+        {!editing && m.files.length > 0 && (
+          <div className="mt-1 flex flex-wrap gap-2">{m.files.map((f) => <FileLink key={f.id} file={f} />)}</div>
         )}
         {m.task && (
           <Link to={`/projets/${m.task.project_id}?tache=${m.task.id}`} className="mt-1 inline-block rounded bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700 hover:underline dark:bg-emerald-950 dark:text-emerald-300">
