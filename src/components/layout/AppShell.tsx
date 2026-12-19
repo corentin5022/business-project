@@ -7,6 +7,8 @@ import { useProfile, type WorkspaceInfo } from '../../hooks/useData'
 import { useProjects } from '../../hooks/useProjects'
 import { useRealtimeSync } from '../../hooks/useRealtime'
 import ProjectFormModal from '../../features/projects/ProjectFormModal'
+import NotificationBell from './NotificationBell'
+import { useNotificationListener } from '../../hooks/useNotifications'
 import Avatar from './Avatar'
 
 const link = ({ isActive }: { isActive: boolean }) =>
@@ -24,16 +26,18 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
   const { data: projects = [] } = useProjects(info.workspace.id)
   const [creating, setCreating] = useState(false)
   useRealtimeSync()
+  useNotificationListener()
 
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
       <aside className="flex w-60 shrink-0 flex-col gap-1 border-r border-slate-200 p-3 dark:border-slate-800">
         <div className="mb-3 px-3 pt-1">
           <p className="text-xs uppercase tracking-wide text-slate-400">Espace</p>
-          <p className="font-semibold">{info.workspace.name}</p>
+          <div className="flex items-center justify-between"><p className="font-semibold">{info.workspace.name}</p><NotificationBell /></div>
         </div>
         <NavLink to="/" end className={link}>Accueil</NavLink>
         <NavLink to="/mes-taches" className={link}>Mes tâches</NavLink>
+        <NavLink to="/calendrier" className={link}>Calendrier</NavLink>
 
         <div className="mt-4 flex items-center justify-between px-3">
           <p className="text-xs uppercase tracking-wide text-slate-400">Projets</p>

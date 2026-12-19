@@ -9,6 +9,9 @@ import TeamPage from './features/workspace/TeamPage'
 import ProfilePage from './features/profile/ProfilePage'
 import ProjectPage from './features/projects/ProjectPage'
 import MyTasksPage from './features/tasks/MyTasksPage'
+import CalendarPage from './features/tasks/CalendarPage'
+import NotificationsPage from './features/notifications/NotificationsPage'
+import PreferencesPage from './features/notifications/PreferencesPage'
 import AppShell from './components/layout/AppShell'
 import { useWorkspace } from './hooks/useData'
 import { useTheme } from './hooks/useTheme'
@@ -34,6 +37,9 @@ function Protected() {
         <Route index element={<HomePage />} />
         <Route path="equipe" element={<TeamPage info={info} />} />
         <Route path="mes-taches" element={<MyTasksPage info={info} />} />
+        <Route path="calendrier" element={<CalendarPage info={info} />} />
+        <Route path="notifications" element={<NotificationsPage />} />
+        <Route path="notifications/preferences" element={<PreferencesPage />} />
         <Route path="projets/:projectId" element={<ProjectPage info={info} />} />
         <Route path="profil" element={<ProfilePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

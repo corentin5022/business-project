@@ -8,3 +8,8 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
+
+// Pont exposé par Electron (electron/preload.ts). Absent dans le navigateur / la PWA.
+interface Window {
+  desktop?: { isDesktop: true; focus: () => void }
+}

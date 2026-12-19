@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import type { Profile, Status, Task } from '../../lib/types'
@@ -12,9 +12,10 @@ import Avatar from '../../components/layout/Avatar'
 import KanbanBoard from '../tasks/KanbanBoard'
 import TaskListView from '../tasks/TaskListView'
 import TaskDialog from '../tasks/TaskDialog'
+import CalendarView from '../tasks/CalendarView'
 import ProjectFormModal from './ProjectFormModal'
 
-type Tab = 'overview' | 'kanban' | 'list'
+type Tab = 'overview' | 'kanban' | 'list' | 'calendar'
 
 export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo> }) {
   const { projectId } = useParams()
@@ -26,7 +27,11 @@ export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo>
   const { data: members } = useMembers(info.workspace.id)
   const { data: involved = [] } = useProjectMembers(projectId ?? '')
   const [tab, setTab] = useState<Tab>('overview')
-  const [dialog, setDialog] = useState<{ taskId: string | null } | null>(null)
+  const [localDialog, setDialog] = useState<{ taskId: string | null } | null>(null)
+  const [params, setParams] = useSearchParams()
+  const linked = params.get('tache')
+  const dialog = localDialog ?? (linked ? { taskId: linked } : null)
+  const closeDialog = () => { setDialog(null); if (linked) setParams({}, { replace: true }) }
   const [editing, setEditing] = useState(false)
 
   const people = useMemo(() => new Map<string, Profile>((members ?? []).flatMap((m) => (m.profiles ? [[m.user_id, m.profiles] as [string, Profile]] : []))), [members])
@@ -61,7 +66,7 @@ export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo>
           <button className={primaryBtn} onClick={() => setDialog({ taskId: null })}>+ Tâche</button>
         </div>
       </div>
-      <div className="mt-4 flex gap-1">{tabBtn('overview', "Vue d'ensemble")}{tabBtn('kanban', 'Kanban')}{tabBtn('list', 'Liste')}</div>
+      <div className="mt-4 flex gap-1">{tabBtn('overview', "Vue d'ensemble")}{tabBtn('kanban', 'Kanban')}{tabBtn('list', 'Liste')}{tabBtn('calendar', 'Calendrier')}</div>
 
       <div className="mt-5">
         {tab === 'overview' && (
@@ -92,10 +97,11 @@ export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo>
           </div>
         )}
         {tab === 'kanban' && <KanbanBoard tasks={tasks} allTasks={tasks} deps={deps} people={people} onOpen={(id) => setDialog({ taskId: id })} onMove={move} />}
+        {tab === 'calendar' && <CalendarView tasks={tasks} projects={projects ?? []} onOpen={(t) => setDialog({ taskId: t.id })} />}
         {tab === 'list' && <TaskListView tasks={tasks} people={people} onOpen={(id) => setDialog({ taskId: id })} />}
       </div>
 
-      {dialog && <TaskDialog taskId={dialog.taskId} projectId={project.id} people={people} onClose={() => setDialog(null)} />}
+      {dialog && <TaskDialog taskId={dialog.taskId} projectId={project.id} people={people} onClose={closeDialog} />}
       {editing && <ProjectFormModal workspaceId={info.workspace.id} project={project} onClose={() => setEditing(false)} />}
     </div>
   )

@@ -31,3 +31,13 @@ export function fromInputValue(v: string): string | null {
 
 export const isOverdue = (t: Pick<Task, 'due_at' | 'status'>) =>
   !!t.due_at && t.status !== 'done' && new Date(t.due_at).getTime() < Date.now()
+
+export function timeAgo(iso: string): string {
+  const diff = (new Date(iso).getTime() - Date.now()) / 1000
+  const rtf = new Intl.RelativeTimeFormat('fr', { numeric: 'auto' })
+  const abs = Math.abs(diff)
+  if (abs < 60) return "à l'instant"
+  if (abs < 3600) return rtf.format(Math.round(diff / 60), 'minute')
+  if (abs < 86400) return rtf.format(Math.round(diff / 3600), 'hour')
+  return rtf.format(Math.round(diff / 86400), 'day')
+}
