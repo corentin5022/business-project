@@ -1,7 +1,7 @@
 {
   "name": "business-project",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,15 +12,18 @@
     "electron:dev": "npm run electron:build-main && cross-env ELECTRON_DEV_URL=http://localhost:5173 electron .",
     "electron:preview": "npm run build && npm run electron:build-main && electron .",
     "electron:smoke": "npm run build && npm run electron:build-main && cross-env ELECTRON_SMOKE=1 electron .",
-    "typecheck:electron": "tsc -p tsconfig.electron.json"
+    "typecheck:electron": "tsc -p tsconfig.electron.json",
+    "dist:win": "npm run build && npm run electron:build-main && electron-builder --win --publish never",
+    "dist:mac": "npm run build && npm run electron:build-main && electron-builder --mac --publish never"
   },
-  "dependencies": {
+  "devDependencies": {
     "@fullcalendar/core": "^6.1.22",
     "@fullcalendar/daygrid": "^6.1.22",
     "@fullcalendar/interaction": "^6.1.22",
     "@fullcalendar/react": "^6.1.22",
     "@fullcalendar/timegrid": "^6.1.22",
     "@supabase/supabase-js": "^2.120.1",
+    "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "^5.108.9",
     "@tiptap/extension-collaboration": "^3.35.3",
     "@tiptap/extension-collaboration-caret": "^3.35.3",
@@ -31,15 +34,6 @@
     "@tiptap/react": "^3.35.3",
     "@tiptap/starter-kit": "^3.35.3",
     "@tiptap/y-tiptap": "^3.3.3",
-    "frappe-gantt": "^1.4.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.8",
-    "y-protocols": "^1.0.7",
-    "yjs": "^13.6.33"
-  },
-  "devDependencies": {
-    "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
@@ -48,10 +42,62 @@
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
+    "frappe-gantt": "^1.4.1",
     "oxlint": "^1.97.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",
-    "vite": "^8.4.3"
+    "vite": "^8.4.3",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33"
   },
-  "main": "dist-electron/main.cjs"
+  "main": "dist-electron/main.cjs",
+  "description": "Business Project : l'espace de travail collaboratif de l'équipe (projets, tâches, chat, fichiers, notes).",
+  "author": "Équipe Business Project",
+  "build": {
+    "appId": "fr.businessproject.app",
+    "productName": "Business Project",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**",
+      "dist-electron/**",
+      "package.json"
+    ],
+    "artifactName": "Business-Project-${version}-${os}-${arch}.${ext}",
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "identity": null
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "language": "1036"
+    }
+  }
 }
