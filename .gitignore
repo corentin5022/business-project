@@ -32,3 +32,5 @@ release
 
 # Secrets des fonctions Supabase (jamais sur GitHub)
 supabase/secrets.local.env
+
+supabase/*.env

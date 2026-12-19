@@ -1,17 +1,29 @@
 // Edge Function « deliver » : envoie les e-mails (Resend) et les notifications push (Web Push)
 // pour les notifications en attente. Appelée par la base (déclencheur + pg_cron), jamais par l'appli.
-// Secrets requis : RESEND_API_KEY, EMAIL_FROM, APP_URL, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT
+// E-mail : soit SMTP (ex. Gmail : SMTP_USER + SMTP_PASS = « mot de passe d'application »), soit Resend (RESEND_API_KEY).
+// Secrets : EMAIL_FROM, APP_URL, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT
 // (SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont fournis automatiquement.)
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import webpush from 'npm:web-push@3.6.7'
+import nodemailer from 'npm:nodemailer@6.9.16'
 
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
 })
 
 const APP_URL = (Deno.env.get('APP_URL') ?? '').replace(/\/$/, '')
-const FROM = Deno.env.get('EMAIL_FROM') ?? 'Business Project <onboarding@resend.dev>'
 const RESEND_KEY = Deno.env.get('RESEND_API_KEY') ?? ''
+const SMTP_USER = Deno.env.get('SMTP_USER') ?? ''
+const SMTP_PASS = Deno.env.get('SMTP_PASS') ?? ''
+const smtp = SMTP_USER && SMTP_PASS
+  ? nodemailer.createTransport({
+      host: Deno.env.get('SMTP_HOST') ?? 'smtp.gmail.com',
+      port: Number(Deno.env.get('SMTP_PORT') ?? 465),
+      secure: Number(Deno.env.get('SMTP_PORT') ?? 465) === 465,
+      auth: { user: SMTP_USER, pass: SMTP_PASS },
+    })
+  : null
+const FROM = Deno.env.get('EMAIL_FROM') || (SMTP_USER ? `Business Project <${SMTP_USER}>` : 'Business Project <onboarding@resend.dev>')
 const VAPID_PUBLIC = Deno.env.get('VAPID_PUBLIC_KEY') ?? ''
 const VAPID_PRIVATE = Deno.env.get('VAPID_PRIVATE_KEY') ?? ''
 if (VAPID_PUBLIC && VAPID_PRIVATE) {
@@ -37,7 +49,7 @@ function emailHtml(n: Notif) {
 }
 
 async function sendEmails(): Promise<{ sent: number; failed: number; skipped?: string }> {
-  if (!RESEND_KEY) return { sent: 0, failed: 0, skipped: 'RESEND_API_KEY manquante' }
+  if (!smtp && !RESEND_KEY) return { sent: 0, failed: 0, skipped: 'aucun service e-mail configuré (SMTP_USER/SMTP_PASS ou RESEND_API_KEY)' }
   // « réserver » les lignes d'un coup : deux appels simultanés n'envoient jamais deux fois le même e-mail
   const { data: claimed, error } = await supabase.from('notifications')
     .update({ email_sent_at: new Date().toISOString() })
@@ -50,13 +62,23 @@ async function sendEmails(): Promise<{ sent: number; failed: number; skipped?: s
     const { data: prof } = await supabase.from('profiles').select('email').eq('id', n.user_id).maybeSingle()
     let ok = false
     if (prof?.email) {
-      const res = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from: FROM, to: [prof.email], subject: n.title, html: emailHtml(n), text: `${n.title}\n\n${n.body}\n\n${openUrl(n)}` }),
-      })
-      ok = res.ok
-      if (!ok) console.error('Resend', res.status, await res.text())
+      const text = `${n.title}\n\n${n.body}\n\n${openUrl(n)}`
+      try {
+        if (smtp) {
+          await smtp.sendMail({ from: FROM, to: prof.email, subject: n.title, html: emailHtml(n), text })
+          ok = true
+        } else {
+          const res = await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ from: FROM, to: [prof.email], subject: n.title, html: emailHtml(n), text }),
+          })
+          ok = res.ok
+          if (!ok) console.error('Resend', res.status, await res.text())
+        }
+      } catch (e) {
+        console.error('e-mail', (e as Error).message)
+      }
     }
     if (ok) sent++
     else {
