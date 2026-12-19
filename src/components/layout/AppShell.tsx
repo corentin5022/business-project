@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useTheme } from '../../hooks/useTheme'
@@ -26,8 +26,18 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
   const { data: profile } = useProfile()
   const { data: projects = [] } = useProjects(info.workspace.id)
   const [creating, setCreating] = useState(false)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const [search, setSearch] = useState('')
   const { data: unread } = useUnread()
   const unreadTotal = [...(unread?.values() ?? [])].reduce((a, b) => a + b, 0)
+  // Ctrl+K / ⌘K : va dans le champ de recherche
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); searchRef.current?.focus(); searchRef.current?.select() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   useRealtimeSync()
   useNotificationListener()
 
@@ -38,6 +48,10 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
           <p className="text-xs uppercase tracking-wide text-slate-400">Espace</p>
           <div className="flex items-center justify-between"><p className="font-semibold">{info.workspace.name}</p><NotificationBell /></div>
         </div>
+        <form role="search" className="mb-2 px-1" onSubmit={(e) => { e.preventDefault(); const q = search.trim(); if (q) navigate(`/recherche?q=${encodeURIComponent(q)}`) }}>
+          <input ref={searchRef} type="search" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Rechercher" placeholder="Rechercher…  Ctrl+K"
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-800" />
+        </form>
         <NavLink to="/" end className={link}>Accueil</NavLink>
         <NavLink to="/mes-taches" className={link}>Mes tâches</NavLink>
         <NavLink to="/calendrier" className={link}>Calendrier</NavLink>
