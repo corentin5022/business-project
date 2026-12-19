@@ -39,7 +39,7 @@ function Protected() {
   return (
     <Routes>
       <Route element={<AppShell info={info} />}>
-        <Route index element={<HomePage />} />
+        <Route index element={<HomePage info={info} />} />
         <Route path="equipe" element={<TeamPage info={info} />} />
         <Route path="mes-taches" element={<MyTasksPage info={info} />} />
         <Route path="calendrier" element={<CalendarPage info={info} />} />
