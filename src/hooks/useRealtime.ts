@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 const TABLES = [
   'projects', 'project_members', 'tasks', 'task_assignees', 'task_dependencies',
   'subtasks', 'task_comments', 'task_deadline_history',
+  'channels', 'channel_follows', 'messages', 'message_reactions',
 ]
 const STABLE = ['profile', 'workspace', 'members']
 

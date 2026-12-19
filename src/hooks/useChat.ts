@@ -1,0 +1,61 @@
+import { useQuery } from '@tanstack/react-query'
+import { supabase } from '../lib/supabase'
+import { useAuth } from '../features/auth/AuthProvider'
+import type { Channel, ChatMessage } from '../lib/types'
+
+export function useChannels(workspaceId: string | undefined) {
+  return useQuery({
+    queryKey: ['channels', workspaceId],
+    enabled: !!workspaceId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('channels').select('*').eq('workspace_id', workspaceId!).order('created_at')
+      if (error) throw error
+      return data as Channel[]
+    },
+  })
+}
+
+// Nombre de messages non lus par canal
+export function useUnread() {
+  const { session } = useAuth()
+  return useQuery({
+    queryKey: ['unread', session?.user.id],
+    enabled: !!session,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('channel_unread')
+      if (error) throw error
+      return new Map((data as { channel_id: string; unread: number }[]).map((r) => [r.channel_id, Number(r.unread)]))
+    },
+  })
+}
+
+// Canaux que je suis (reçoit les notifications)
+export function useFollows() {
+  const { session } = useAuth()
+  return useQuery({
+    queryKey: ['follows', session?.user.id],
+    enabled: !!session,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('channel_follows').select('channel_id, following')
+      if (error) throw error
+      return new Map((data as { channel_id: string; following: boolean }[]).map((r) => [r.channel_id, r.following]))
+    },
+  })
+}
+
+export function useMessages(channelId: string | undefined) {
+  return useQuery({
+    queryKey: ['messages', channelId],
+    enabled: !!channelId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('messages')
+        .select('*, message_reactions(user_id, emoji), task:tasks(id, project_id)')
+        .eq('channel_id', channelId!)
+        .order('created_at', { ascending: false })
+        .limit(300)
+      if (error) throw error
+      return (data as unknown as ChatMessage[]).reverse()
+    },
+  })
+}

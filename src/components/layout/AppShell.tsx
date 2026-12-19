@@ -10,6 +10,7 @@ import ProjectFormModal from '../../features/projects/ProjectFormModal'
 import NotificationBell from './NotificationBell'
 import { useNotificationListener } from '../../hooks/useNotifications'
 import Avatar from './Avatar'
+import { useUnread } from '../../hooks/useChat'
 
 const link = ({ isActive }: { isActive: boolean }) =>
   'flex items-center gap-2 rounded-lg px-3 py-2 text-sm ' +
@@ -25,12 +26,14 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
   const { data: profile } = useProfile()
   const { data: projects = [] } = useProjects(info.workspace.id)
   const [creating, setCreating] = useState(false)
+  const { data: unread } = useUnread()
+  const unreadTotal = [...(unread?.values() ?? [])].reduce((a, b) => a + b, 0)
   useRealtimeSync()
   useNotificationListener()
 
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
-      <aside className="flex w-60 shrink-0 flex-col gap-1 border-r border-slate-200 p-3 dark:border-slate-800">
+      <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col gap-1 overflow-y-auto border-r border-slate-200 p-3 dark:border-slate-800">
         <div className="mb-3 px-3 pt-1">
           <p className="text-xs uppercase tracking-wide text-slate-400">Espace</p>
           <div className="flex items-center justify-between"><p className="font-semibold">{info.workspace.name}</p><NotificationBell /></div>
@@ -39,6 +42,9 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
         <NavLink to="/mes-taches" className={link}>Mes tâches</NavLink>
         <NavLink to="/calendrier" className={link}>Calendrier</NavLink>
         <NavLink to="/gantt" className={link}>Gantt</NavLink>
+        <NavLink to="/chat" className={link}>
+          Chat{unreadTotal > 0 && <span aria-label={`${unreadTotal} messages non lus`} className="ml-auto rounded-full bg-indigo-600 px-1.5 text-xs text-white">{unreadTotal}</span>}
+        </NavLink>
 
         <div className="mt-4 flex items-center justify-between px-3">
           <p className="text-xs uppercase tracking-wide text-slate-400">Projets</p>

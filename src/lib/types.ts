@@ -62,3 +62,26 @@ export type HistoryEntry = {
   source: string
   changed_at: string
 }
+
+export type Channel = {
+  id: string
+  workspace_id: string
+  project_id: string | null
+  name: string
+  kind: 'general' | 'project' | 'topic'
+  created_by: string | null
+  created_at: string
+}
+export type Reaction = { user_id: string; emoji: string }
+export type ChatMessage = {
+  id: string
+  channel_id: string
+  author_id: string
+  body: string
+  parent_id: string | null
+  task_id: string | null
+  edited_at: string | null
+  created_at: string
+  message_reactions: Reaction[]
+  task: { id: string; project_id: string } | null
+}
