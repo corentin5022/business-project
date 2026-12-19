@@ -99,13 +99,12 @@ Le site est hébergé sur **Vercel**, branché sur le dépôt GitHub. À chaque 
 Le projet Supabase gratuit se **met en pause après 7 jours sans activité** (vacances…). Une GitHub Action (`.github/workflows/keep-alive.yml`) l'interroge **tous les 3 jours** pour l'éviter. Elle est active dès que le dépôt est sur GitHub. Pour la vérifier : onglet **Actions → Garder Supabase actif → Run workflow** : le résultat doit être vert.
 Si le projet a quand même été mis en pause : va sur supabase.com, ouvre le projet et clique **Restore project**.
 
-### Renouveler la connexion Google Drive (très important)
-L'accès au Drive du groupe repose sur un « jeton » Google.
-- Tant que l'écran de consentement OAuth Google est en mode **Test**, ce jeton **expire au bout de 7 jours** : les fichiers ne s'envoient plus. Il faut passer l'application en mode **Production** (Google Cloud Console → *API et services* → *Écran de consentement OAuth* → **Publier l'application**). Les pages demandées par Google sont déjà en ligne :
-  - Page d'accueil : `https://business-project-two-pi.vercel.app/a-propos.html`
-  - Confidentialité : `https://business-project-two-pi.vercel.app/confidentialite.html`
-- Après le passage en Production, **recréer le jeton une fois** : `node scripts/google-auth.mjs supabase/google-client.json`, autoriser avec le compte Gmail du groupe, puis envoyer le nouveau secret à Supabase : `npx supabase secrets set --env-file supabase/secrets.google.env --project-ref cfkxhomuhmwwxynxprwx`.
-- Si les fichiers refusent de s'envoyer avec une erreur « Connexion Google impossible », c'est que le jeton a expiré : refais cette étape.
+### Connexion Google Drive
+L'accès au Drive du groupe repose sur un « jeton » Google. L'application Google Cloud est passée en mode **Production** (décembre 2026) : le jeton **n'expire donc plus au bout de 7 jours**. Les pages exigées par Google sont en ligne :
+- Page d'accueil : `https://business-project-two-pi.vercel.app/a-propos.html`
+- Confidentialité : `https://business-project-two-pi.vercel.app/confidentialite.html`
+
+Si les fichiers refusent un jour de s'envoyer (« Connexion Google impossible »), le jeton a été révoqué (changement de mot de passe du Gmail du groupe, ou accès retiré dans le compte Google). Pour en refaire un : `node scripts/google-auth.mjs supabase/google-client.json`, ouvrir le lien affiché avec le compte Gmail du groupe et accepter, puis envoyer le résultat à Supabase : `npx supabase secrets set --env-file supabase/secrets.google.env --project-ref cfkxhomuhmwwxynxprwx`.
 
 ### Fichiers orphelins
 Si un projet ou un message est supprimé, ses fichiers sont mis à la **corbeille du Drive** automatiquement (au prochain envoi/suppression de fichier). Ils restent récupérables 30 jours dans la corbeille du Drive du groupe.
@@ -140,5 +139,5 @@ npm run build                 # vérification TypeScript + site de production
 | « Connexion internet perdue » | Vérifie le réseau ; l'appli reprend toute seule. |
 | Pas de notification sur iPhone | Ajoute l'appli à l'écran d'accueil, ouvre-la depuis l'icône, puis active les notifications dans l'appli. |
 | Pas d'e-mail de rappel | Regarde les indésirables et clique « Non indésirable ». |
-| Impossible d'envoyer un fichier | Taille > 20 Mo, ou jeton Google expiré (voir section 6). |
+| Impossible d'envoyer un fichier | Taille > 20 Mo, ou connexion Google Drive à refaire (voir section 6). |
 | Le site ne charge plus | Le projet Supabase est peut-être en pause (voir section 6). |
