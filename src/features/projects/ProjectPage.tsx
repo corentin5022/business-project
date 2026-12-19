@@ -17,9 +17,10 @@ import GanttPanel from '../gantt/GanttPanel'
 import ProjectFormModal from './ProjectFormModal'
 import FilesPanel from '../files/FilesPanel'
 import NotesList from '../notes/NotesList'
+import CanvaPanel from '../canva/CanvaPanel'
 import { useNotes } from '../../hooks/useNotes'
 
-type Tab = 'overview' | 'kanban' | 'list' | 'calendar' | 'gantt' | 'files' | 'notes'
+type Tab = 'overview' | 'kanban' | 'list' | 'calendar' | 'gantt' | 'files' | 'notes' | 'canva'
 
 export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo> }) {
   const { projectId } = useParams()
@@ -32,7 +33,7 @@ export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo>
   const { data: involved = [] } = useProjectMembers(projectId ?? '')
   const { data: allNotes = [] } = useNotes(info.workspace.id)
   const [params, setParams] = useSearchParams()
-  const [tab, setTab] = useState<Tab>(params.get('onglet') === 'fichiers' ? 'files' : params.get('onglet') === 'notes' ? 'notes' : 'overview')
+  const [tab, setTab] = useState<Tab>(params.get('onglet') === 'fichiers' ? 'files' : params.get('onglet') === 'notes' ? 'notes' : params.get('onglet') === 'canva' ? 'canva' : 'overview')
   const [localDialog, setDialog] = useState<{ taskId: string | null } | null>(null)
   const linked = params.get('tache')
   const dialog = localDialog ?? (linked ? { taskId: linked } : null)
@@ -71,7 +72,7 @@ export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo>
           <button className={primaryBtn} onClick={() => setDialog({ taskId: null })}>+ Tâche</button>
         </div>
       </div>
-      <div className="mt-4 flex gap-1">{tabBtn('overview', "Vue d'ensemble")}{tabBtn('kanban', 'Kanban')}{tabBtn('list', 'Liste')}{tabBtn('calendar', 'Calendrier')}{tabBtn('gantt', 'Gantt')}{tabBtn('files', 'Fichiers')}{tabBtn('notes', 'Notes')}</div>
+      <div className="mt-4 flex gap-1">{tabBtn('overview', "Vue d'ensemble")}{tabBtn('kanban', 'Kanban')}{tabBtn('list', 'Liste')}{tabBtn('calendar', 'Calendrier')}{tabBtn('gantt', 'Gantt')}{tabBtn('files', 'Fichiers')}{tabBtn('notes', 'Notes')}{tabBtn('canva', 'Canva')}</div>
 
       <div className="mt-5">
         {tab === 'overview' && (
@@ -104,6 +105,11 @@ export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo>
         {tab === 'kanban' && <KanbanBoard tasks={tasks} allTasks={tasks} deps={deps} people={people} onOpen={(id) => setDialog({ taskId: id })} onMove={move} />}
         {tab === 'calendar' && <CalendarView tasks={tasks} projects={projects ?? []} onOpen={(t) => setDialog({ taskId: t.id })} />}
         {tab === 'gantt' && <GanttPanel projects={[project]} tasks={tasks} deps={deps} people={people} onOpenTask={(t) => setDialog({ taskId: t.id })} />}
+        {tab === 'canva' && (
+          <div className="max-w-4xl rounded-2xl bg-white p-5 shadow-sm dark:bg-slate-800">
+            <CanvaPanel workspaceId={info.workspace.id} projectId={project.id} tasks={tasks} isAdmin={info.role === 'admin'} />
+          </div>
+        )}
         {tab === 'notes' && (
           <div className="max-w-3xl rounded-2xl bg-white p-5 shadow-sm dark:bg-slate-800">
             <NotesList workspaceId={info.workspace.id} projectId={project.id} notes={allNotes.filter((n) => n.project_id === project.id)} people={people} />

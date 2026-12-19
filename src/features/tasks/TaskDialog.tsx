@@ -11,6 +11,7 @@ import { useComments, useDeadlineHistory, useDependencies, useSubtasks, useTask,
 import { useAuth } from '../auth/AuthProvider'
 import { useWorkspace } from '../../hooks/useData'
 import FilesPanel from '../files/FilesPanel'
+import CanvaPanel from '../canva/CanvaPanel'
 import Modal from '../../components/ui/Modal'
 
 type Props = {
@@ -179,6 +180,13 @@ function Side({ task, projectTasks, deps, people, refresh }: {
         <section className={sec}>
           <h3 className="mb-1 font-medium">Fichiers</h3>
           <FilesPanel workspaceId={wsInfo.workspace.id} projectId={task.project_id} taskId={task.id} people={people} isAdmin={wsInfo.role === 'admin'} compact />
+        </section>
+      )}
+
+      {wsInfo && (
+        <section className={sec}>
+          <h3 className="mb-1 font-medium">Designs Canva</h3>
+          <CanvaPanel workspaceId={wsInfo.workspace.id} projectId={task.project_id} taskId={task.id} isAdmin={wsInfo.role === 'admin'} compact />
         </section>
       )}
 

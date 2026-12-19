@@ -114,3 +114,14 @@ export type NoteRow = {
   updated_at: string
 }
 export type NoteFull = NoteRow & { ydoc: string }
+
+export type CanvaLink = {
+  id: string
+  workspace_id: string
+  project_id: string
+  task_id: string | null
+  title: string
+  url: string
+  created_by: string | null
+  created_at: string
+}
