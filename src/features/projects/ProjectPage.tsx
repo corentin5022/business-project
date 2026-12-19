@@ -13,9 +13,10 @@ import KanbanBoard from '../tasks/KanbanBoard'
 import TaskListView from '../tasks/TaskListView'
 import TaskDialog from '../tasks/TaskDialog'
 import CalendarView from '../tasks/CalendarView'
+import GanttPanel from '../gantt/GanttPanel'
 import ProjectFormModal from './ProjectFormModal'
 
-type Tab = 'overview' | 'kanban' | 'list' | 'calendar'
+type Tab = 'overview' | 'kanban' | 'list' | 'calendar' | 'gantt'
 
 export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo> }) {
   const { projectId } = useParams()
@@ -66,7 +67,7 @@ export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo>
           <button className={primaryBtn} onClick={() => setDialog({ taskId: null })}>+ Tâche</button>
         </div>
       </div>
-      <div className="mt-4 flex gap-1">{tabBtn('overview', "Vue d'ensemble")}{tabBtn('kanban', 'Kanban')}{tabBtn('list', 'Liste')}{tabBtn('calendar', 'Calendrier')}</div>
+      <div className="mt-4 flex gap-1">{tabBtn('overview', "Vue d'ensemble")}{tabBtn('kanban', 'Kanban')}{tabBtn('list', 'Liste')}{tabBtn('calendar', 'Calendrier')}{tabBtn('gantt', 'Gantt')}</div>
 
       <div className="mt-5">
         {tab === 'overview' && (
@@ -98,6 +99,7 @@ export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo>
         )}
         {tab === 'kanban' && <KanbanBoard tasks={tasks} allTasks={tasks} deps={deps} people={people} onOpen={(id) => setDialog({ taskId: id })} onMove={move} />}
         {tab === 'calendar' && <CalendarView tasks={tasks} projects={projects ?? []} onOpen={(t) => setDialog({ taskId: t.id })} />}
+        {tab === 'gantt' && <GanttPanel projects={[project]} tasks={tasks} deps={deps} people={people} onOpenTask={(t) => setDialog({ taskId: t.id })} />}
         {tab === 'list' && <TaskListView tasks={tasks} people={people} onOpen={(id) => setDialog({ taskId: id })} />}
       </div>
 

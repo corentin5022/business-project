@@ -2,3 +2,12 @@
 
 /* Mode sombre piloté par la classe "dark" sur <html> (et non par le système) */
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* ---- Gantt (frappe-gantt) ---- */
+@import "frappe-gantt";
+.gantt .bar-label { fill: #fff; }
+.gantt .bar-label.big { fill: var(--g-text-dark); }
+.gantt .overdue .bar { stroke: #dc2626; stroke-width: 2.5; }
+.gantt .summary .bar { opacity: 0.35; }
+.gantt .summary .bar-label, .gantt .summary .bar-label.big { fill: var(--g-text-dark); font-weight: 600; }
+.gantt .bar-progress { fill: rgba(0, 0, 0, 0.3); }

@@ -38,6 +38,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
         <NavLink to="/" end className={link}>Accueil</NavLink>
         <NavLink to="/mes-taches" className={link}>Mes tâches</NavLink>
         <NavLink to="/calendrier" className={link}>Calendrier</NavLink>
+        <NavLink to="/gantt" className={link}>Gantt</NavLink>
 
         <div className="mt-4 flex items-center justify-between px-3">
           <p className="text-xs uppercase tracking-wide text-slate-400">Projets</p>
