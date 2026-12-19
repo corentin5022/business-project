@@ -1,39 +1,57 @@
-import { useEffect, useState } from 'react'
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { isSupabaseConfigured } from './lib/supabase'
+import { AuthProvider, useAuth } from './features/auth/AuthProvider'
+import AuthPage from './features/auth/AuthPage'
+import OnboardingPage from './features/workspace/OnboardingPage'
+import HomePage from './features/workspace/HomePage'
+import TeamPage from './features/workspace/TeamPage'
+import ProfilePage from './features/profile/ProfilePage'
+import AppShell from './components/layout/AppShell'
+import { useWorkspace } from './hooks/useData'
+import { useTheme } from './hooks/useTheme'
+
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 10_000 } } })
+
+function Splash({ text }: { text: string }) {
+  return <div className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-500 dark:bg-slate-900">{text}</div>
+}
+
+// Protège l'appli : connexion obligatoire, puis espace obligatoire.
+function Protected() {
+  const { session, loading } = useAuth()
+  const { data: info, isLoading, error } = useWorkspace()
+  if (loading) return <Splash text="Chargement…" />
+  if (!session) return <Navigate to="/login" replace />
+  if (isLoading) return <Splash text="Chargement…" />
+  if (error) return <Splash text="Impossible de joindre le serveur. Vérifie ta connexion internet." />
+  if (!info) return <OnboardingPage />
+  return (
+    <Routes>
+      <Route element={<AppShell info={info} />}>
+        <Route index element={<HomePage />} />
+        <Route path="equipe" element={<TeamPage info={info} />} />
+        <Route path="profil" element={<ProfilePage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  )
+}
 
 export default function App() {
-  const [dark, setDark] = useState(
-    () => localStorage.getItem('theme') === 'dark',
-  )
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', dark)
-    localStorage.setItem('theme', dark ? 'dark' : 'light')
-  }, [dark])
-
+  useTheme() // applique le thème dès le démarrage, même sur l'écran de connexion
+  if (!isSupabaseConfigured)
+    return <Splash text="Supabase n'est pas configuré : vérifie le fichier .env" />
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
-      <main className="mx-auto flex max-w-xl flex-col gap-4 p-10">
-        <h1 className="text-3xl font-semibold">Business Project</h1>
-        <p className="text-slate-600 dark:text-slate-300">
-          Le projet démarre correctement.
-        </p>
-        <p
-          className={
-            isSupabaseConfigured
-              ? 'text-emerald-600'
-              : 'text-amber-600 dark:text-amber-400'
-          }
-        >
-          Supabase : {isSupabaseConfigured ? 'configuré' : 'pas encore configuré'}
-        </p>
-        <button
-          onClick={() => setDark(!dark)}
-          className="w-fit rounded-lg bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-500"
-        >
-          Mode {dark ? 'clair' : 'sombre'}
-        </button>
-      </main>
-    </div>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <HashRouter>
+          <Routes>
+            <Route path="/login" element={<AuthPage />} />
+            <Route path="/*" element={<Protected />} />
+          </Routes>
+        </HashRouter>
+      </AuthProvider>
+    </QueryClientProvider>
   )
 }
