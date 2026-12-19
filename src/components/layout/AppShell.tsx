@@ -1,42 +1,62 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { useState } from 'react'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useTheme } from '../../hooks/useTheme'
 import { useOnline } from '../../hooks/useOnline'
 import { useProfile, type WorkspaceInfo } from '../../hooks/useData'
+import { useProjects } from '../../hooks/useProjects'
+import { useRealtimeSync } from '../../hooks/useRealtime'
+import ProjectFormModal from '../../features/projects/ProjectFormModal'
 import Avatar from './Avatar'
 
 const link = ({ isActive }: { isActive: boolean }) =>
-  'rounded-lg px-3 py-2 text-sm ' +
+  'flex items-center gap-2 rounded-lg px-3 py-2 text-sm ' +
   (isActive
     ? 'bg-indigo-50 font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300'
     : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800')
+const plain = 'rounded-lg px-3 py-2 text-left text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
 
 export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> }) {
   const { dark, toggle } = useTheme()
   const online = useOnline()
+  const navigate = useNavigate()
   const { data: profile } = useProfile()
+  const { data: projects = [] } = useProjects(info.workspace.id)
+  const [creating, setCreating] = useState(false)
+  useRealtimeSync()
 
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
-      <aside className="flex w-56 shrink-0 flex-col gap-1 border-r border-slate-200 p-3 dark:border-slate-800">
+      <aside className="flex w-60 shrink-0 flex-col gap-1 border-r border-slate-200 p-3 dark:border-slate-800">
         <div className="mb-3 px-3 pt-1">
           <p className="text-xs uppercase tracking-wide text-slate-400">Espace</p>
           <p className="font-semibold">{info.workspace.name}</p>
         </div>
         <NavLink to="/" end className={link}>Accueil</NavLink>
-        <NavLink to="/equipe" className={link}>Équipe</NavLink>
-        <NavLink to="/profil" className={link}>Mon profil</NavLink>
-        <div className="mt-auto flex flex-col gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
-          <div className="flex items-center gap-2 px-2">
+        <NavLink to="/mes-taches" className={link}>Mes tâches</NavLink>
+
+        <div className="mt-4 flex items-center justify-between px-3">
+          <p className="text-xs uppercase tracking-wide text-slate-400">Projets</p>
+          <button onClick={() => setCreating(true)} aria-label="Nouveau projet" className="rounded px-1.5 text-lg leading-none text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700">+</button>
+        </div>
+        {projects.map((p) => (
+          <NavLink key={p.id} to={`/projets/${p.id}`} className={link}>
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: p.color }} />
+            <span className="truncate">{p.name}</span>
+          </NavLink>
+        ))}
+        {projects.length === 0 && <p className="px-3 text-sm text-slate-400">Aucun projet.</p>}
+
+        <div className="mt-4"><NavLink to="/equipe" className={link}>Équipe</NavLink>
+          <NavLink to="/profil" className={link}>Mon profil</NavLink></div>
+
+        <div className="mt-auto flex flex-col gap-1 border-t border-slate-200 pt-3 dark:border-slate-800">
+          <div className="flex items-center gap-2 px-2 pb-1">
             <Avatar profile={profile} size={28} />
             <span className="truncate text-sm">{profile?.first_name} {profile?.last_name}</span>
           </div>
-          <button onClick={toggle} className="rounded-lg px-3 py-2 text-left text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
-            Mode {dark ? 'clair' : 'sombre'}
-          </button>
-          <button onClick={() => supabase.auth.signOut()} className="rounded-lg px-3 py-2 text-left text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
-            Se déconnecter
-          </button>
+          <button onClick={toggle} className={plain}>Mode {dark ? 'clair' : 'sombre'}</button>
+          <button onClick={() => supabase.auth.signOut()} className={plain}>Se déconnecter</button>
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
@@ -47,6 +67,10 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
         )}
         <main className="flex-1 p-8"><Outlet /></main>
       </div>
+      {creating && (
+        <ProjectFormModal workspaceId={info.workspace.id} onClose={() => setCreating(false)}
+          onSaved={(id) => navigate(`/projets/${id}`)} />
+      )}
     </div>
   )
 }

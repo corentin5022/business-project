@@ -17,3 +17,48 @@ export type Member = {
   role: 'admin' | 'member'
   profiles: Profile | null
 }
+
+export type Status = 'todo' | 'in_progress' | 'in_review' | 'done'
+export type Priority = 'low' | 'medium' | 'high' | 'urgent'
+
+export type Project = {
+  id: string
+  workspace_id: string
+  name: string
+  color: string
+  description: string
+  start_date: string | null
+  end_date: string | null
+}
+
+export type Task = {
+  id: string
+  project_id: string
+  title: string
+  description: string
+  start_date: string | null
+  due_at: string | null
+  priority: Priority
+  status: Status
+  position: number
+  created_by: string | null
+  created_at: string
+  updated_at: string
+  task_assignees: { user_id: string }[]
+  subtasks: { id: string; done: boolean }[]
+}
+
+export type Dependency = { task_id: string; depends_on_task_id: string }
+export type Subtask = { id: string; task_id: string; title: string; done: boolean; position: number }
+export type Comment = { id: string; task_id: string; author_id: string; body: string; created_at: string }
+export type HistoryEntry = {
+  id: string
+  task_id: string
+  changed_by: string | null
+  old_due_at: string | null
+  new_due_at: string | null
+  old_start: string | null
+  new_start: string | null
+  source: string
+  changed_at: string
+}

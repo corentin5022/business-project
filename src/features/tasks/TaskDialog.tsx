@@ -1,0 +1,235 @@
+import { useState, type FormEvent } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { supabase } from '../../lib/supabase'
+import { frenchError } from '../../lib/errors'
+import type { Profile, Priority, Status, Task } from '../../lib/types'
+import { PRIORITIES, PRIORITY_LABELS, STATUSES, STATUS_LABELS } from '../../lib/labels'
+import { formatDateTime, fromInputValue, toInputValue } from '../../lib/dates'
+import { blockedMessage, unfinishedPrerequisites } from '../../lib/taskRules'
+import { ghostBtn, inputCls, primaryBtn } from '../../lib/ui'
+import { useComments, useDeadlineHistory, useDependencies, useSubtasks, useTask, useTasks } from '../../hooks/useProjects'
+import { useAuth } from '../auth/AuthProvider'
+import Modal from '../../components/ui/Modal'
+
+type Props = {
+  taskId: string | null // null = nouvelle tâche
+  projectId: string
+  people: Map<string, Profile>
+  onClose: () => void
+}
+
+export default function TaskDialog(props: Props) {
+  const { data: task, isLoading } = useTask(props.taskId)
+  const title = props.taskId ? 'Tâche' : 'Nouvelle tâche'
+  return (
+    <Modal title={title} onClose={props.onClose} wide>
+      {props.taskId && isLoading ? <p>Chargement…</p> : <TaskForm key={task?.id ?? 'new'} task={task} {...props} />}
+    </Modal>
+  )
+}
+
+function TaskForm({ task, projectId, people, onClose }: Props & { task: Task | undefined }) {
+  const { session } = useAuth()
+  const uid = session!.user.id
+  const qc = useQueryClient()
+  const { data: projectTasks = [] } = useTasks(projectId)
+  const { data: deps = [] } = useDependencies()
+
+  const [titleV, setTitle] = useState(task?.title ?? '')
+  const [description, setDescription] = useState(task?.description ?? '')
+  const [start, setStart] = useState(task?.start_date ?? '')
+  const [due, setDue] = useState(toInputValue(task?.due_at ?? null))
+  const [priority, setPriority] = useState<Priority>(task?.priority ?? 'medium')
+  const [status, setStatus] = useState<Status>(task?.status ?? 'todo')
+  const [assignees, setAssignees] = useState<Set<string>>(new Set(task?.task_assignees.map((a) => a.user_id) ?? []))
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const refresh = () => qc.invalidateQueries({ predicate: (q) => !['profile', 'workspace', 'members'].includes(String(q.queryKey[0])) })
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    if (start && due && new Date(due) < new Date(start + 'T00:00:00')) return setError("La deadline doit être après la date de début.")
+    if (task) {
+      const msg = blockedMessage(status, unfinishedPrerequisites(task.id, deps, projectTasks))
+      if (msg) return setError(msg)
+    }
+    setBusy(true)
+    const values = { title: titleV.trim(), description, start_date: start || null, due_at: fromInputValue(due), priority, status }
+    let id = task?.id
+    if (task) {
+      const { error } = await supabase.from('tasks').update(values).eq('id', task.id)
+      if (error) { setBusy(false); return setError(frenchError(error.message)) }
+    } else {
+      const { data, error } = await supabase.from('tasks').insert({ ...values, project_id: projectId, created_by: uid }).select('id').single()
+      if (error) { setBusy(false); return setError(frenchError(error.message)) }
+      id = data.id
+    }
+    const before = new Set(task?.task_assignees.map((a) => a.user_id) ?? [])
+    const add = [...assignees].filter((u) => !before.has(u)).map((u) => ({ task_id: id!, user_id: u }))
+    const remove = [...before].filter((u) => !assignees.has(u))
+    if (add.length) { const r = await supabase.from('task_assignees').insert(add); if (r.error) setError(frenchError(r.error.message)) }
+    if (remove.length) await supabase.from('task_assignees').delete().eq('task_id', id!).in('user_id', remove)
+    setBusy(false)
+    await refresh()
+    onClose()
+  }
+
+  async function remove() {
+    if (!task || !confirm('Supprimer cette tâche définitivement ?')) return
+    const { error } = await supabase.from('tasks').delete().eq('id', task.id)
+    if (error) return setError(frenchError(error.message))
+    await refresh()
+    onClose()
+  }
+
+  const toggle = (id: string) => setAssignees((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
+
+  return (
+    <div className="grid gap-6 md:grid-cols-[1fr_16rem]">
+      <form onSubmit={save} className="flex flex-col gap-3">
+        <input className={inputCls + ' text-lg font-medium'} placeholder="Titre de la tâche" required autoFocus
+          value={titleV} onChange={(e) => setTitle(e.target.value)} />
+        <textarea className={inputCls} rows={4} placeholder="Description" value={description} onChange={(e) => setDescription(e.target.value)} />
+        <div className="grid grid-cols-2 gap-3">
+          <label className="text-sm">Début
+            <input type="date" className={inputCls} value={start} onChange={(e) => setStart(e.target.value)} /></label>
+          <label className="text-sm">Deadline (date + heure)
+            <input type="datetime-local" className={inputCls} value={due} onChange={(e) => setDue(e.target.value)} /></label>
+          <label className="text-sm">Priorité
+            <select className={inputCls} value={priority} onChange={(e) => setPriority(e.target.value as Priority)}>
+              {PRIORITIES.map((p) => <option key={p} value={p}>{PRIORITY_LABELS[p]}</option>)}</select></label>
+          <label className="text-sm">Statut
+            <select className={inputCls} value={status} onChange={(e) => setStatus(e.target.value as Status)}>
+              {STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}</select></label>
+        </div>
+        <fieldset>
+          <legend className="mb-1 text-sm">Responsables</legend>
+          <div className="flex flex-wrap gap-2">
+            {[...people.values()].map((p) => (
+              <label key={p.id} className={'cursor-pointer rounded-full border px-3 py-1 text-sm ' +
+                (assignees.has(p.id) ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300' : 'border-slate-300 dark:border-slate-600')}>
+                <input type="checkbox" className="sr-only" checked={assignees.has(p.id)} onChange={() => toggle(p.id)} />
+                {p.first_name} {p.last_name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+        <div className="flex items-center gap-2">
+          <button className={primaryBtn} disabled={busy}>{task ? 'Enregistrer' : 'Créer la tâche'}</button>
+          <button type="button" className={ghostBtn} onClick={onClose}>Annuler</button>
+          {task && <button type="button" onClick={remove} className="ml-auto text-sm text-red-600 hover:underline">Supprimer</button>}
+        </div>
+      </form>
+
+      {task ? <Side task={task} projectTasks={projectTasks} deps={deps} people={people} refresh={refresh} />
+        : <p className="text-sm text-slate-500">Les sous-tâches, dépendances et commentaires seront disponibles après la création.</p>}
+    </div>
+  )
+}
+
+function Side({ task, projectTasks, deps, people, refresh }: {
+  task: Task
+  projectTasks: Task[]
+  deps: { task_id: string; depends_on_task_id: string }[]
+  people: Map<string, Profile>
+  refresh: () => Promise<unknown>
+}) {
+  const { session } = useAuth()
+  const { data: subtasks = [] } = useSubtasks(task.id)
+  const { data: comments = [] } = useComments(task.id)
+  const { data: history = [] } = useDeadlineHistory(task.id)
+  const [newSub, setNewSub] = useState('')
+  const [comment, setComment] = useState('')
+  const [depError, setDepError] = useState<string | null>(null)
+  const name = (id: string | null) => (id && people.get(id) ? people.get(id)!.first_name : 'Quelqu’un')
+  const myDeps = deps.filter((d) => d.task_id === task.id)
+  const candidates = projectTasks.filter((t) => t.id !== task.id && !myDeps.some((d) => d.depends_on_task_id === t.id))
+
+  const sec = 'border-t border-slate-200 pt-3 dark:border-slate-700'
+  return (
+    <aside className="flex flex-col gap-4 text-sm">
+      <section>
+        <h3 className="mb-1 font-medium">Sous-tâches</h3>
+        {subtasks.map((s) => (
+          <div key={s.id} className="flex items-center gap-2 py-0.5">
+            <input type="checkbox" checked={s.done} aria-label={s.title}
+              onChange={async (e) => { await supabase.from('subtasks').update({ done: e.target.checked }).eq('id', s.id); refresh() }} />
+            <span className={s.done ? 'line-through opacity-60' : ''}>{s.title}</span>
+            <button className="ml-auto text-slate-400 hover:text-red-600" aria-label="Supprimer la sous-tâche"
+              onClick={async () => { await supabase.from('subtasks').delete().eq('id', s.id); refresh() }}>✕</button>
+          </div>
+        ))}
+        <form className="mt-1 flex gap-1" onSubmit={async (e) => {
+          e.preventDefault()
+          if (!newSub.trim()) return
+          await supabase.from('subtasks').insert({ task_id: task.id, title: newSub.trim() })
+          setNewSub(''); refresh()
+        }}>
+          <input className={inputCls} placeholder="Ajouter…" value={newSub} onChange={(e) => setNewSub(e.target.value)} />
+        </form>
+      </section>
+
+      <section className={sec}>
+        <h3 className="mb-1 font-medium">Dépend de</h3>
+        {myDeps.map((d) => {
+          const t = projectTasks.find((x) => x.id === d.depends_on_task_id)
+          return (
+            <div key={d.depends_on_task_id} className="flex items-center gap-2 py-0.5">
+              <span className={t?.status === 'done' ? 'line-through opacity-60' : ''}>{t?.title ?? '…'}</span>
+              <button className="ml-auto text-slate-400 hover:text-red-600" aria-label="Retirer la dépendance"
+                onClick={async () => { await supabase.from('task_dependencies').delete().match({ task_id: task.id, depends_on_task_id: d.depends_on_task_id }); refresh() }}>✕</button>
+            </div>
+          )
+        })}
+        <select className={inputCls} value="" aria-label="Ajouter une dépendance" onChange={async (e) => {
+          if (!e.target.value) return
+          setDepError(null)
+          const { error } = await supabase.from('task_dependencies').insert({ task_id: task.id, depends_on_task_id: e.target.value })
+          if (error) setDepError(frenchError(error.message)); else refresh()
+        }}>
+          <option value="">+ Ajouter une tâche prérequise</option>
+          {candidates.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
+        </select>
+        {depError && <p role="alert" className="mt-1 text-red-600">{depError}</p>}
+      </section>
+
+      <section className={sec}>
+        <h3 className="mb-1 font-medium">Historique des deadlines</h3>
+        {history.length === 0 && <p className="text-slate-400">Aucune modification.</p>}
+        <ul data-testid="deadline-history" className="flex flex-col gap-2">
+          {history.map((h) => (
+            <li key={h.id} className="rounded-lg bg-slate-50 p-2 dark:bg-slate-900">
+              <p className="text-xs text-slate-500">{name(h.changed_by)} · {formatDateTime(h.changed_at)}{h.source === 'gantt' ? ' · Gantt' : ''}</p>
+              {h.old_due_at !== h.new_due_at && <p>{formatDateTime(h.old_due_at)} → <b>{formatDateTime(h.new_due_at)}</b></p>}
+              {h.old_start !== h.new_start && <p>Début : {h.old_start ?? '—'} → <b>{h.new_start ?? '—'}</b></p>}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className={sec}>
+        <h3 className="mb-1 font-medium">Commentaires</h3>
+        <ul className="flex flex-col gap-2">
+          {comments.map((c) => (
+            <li key={c.id} className="rounded-lg bg-slate-50 p-2 dark:bg-slate-900">
+              <p className="text-xs text-slate-500">{name(c.author_id)} · {formatDateTime(c.created_at)}</p>
+              <p className="whitespace-pre-wrap">{c.body}</p>
+            </li>
+          ))}
+        </ul>
+        <form className="mt-2 flex flex-col gap-1" onSubmit={async (e) => {
+          e.preventDefault()
+          if (!comment.trim()) return
+          await supabase.from('task_comments').insert({ task_id: task.id, author_id: session!.user.id, body: comment.trim() })
+          setComment(''); refresh()
+        }}>
+          <textarea className={inputCls} rows={2} placeholder="Écrire un commentaire…" value={comment} onChange={(e) => setComment(e.target.value)} />
+          <button className={ghostBtn + ' self-end'}>Commenter</button>
+        </form>
+      </section>
+    </aside>
+  )
+}
