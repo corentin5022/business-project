@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import { NOTIF_TYPES, defaultChannels, type Channels, type NotifType } from '../../lib/notificationTypes'
@@ -6,6 +6,7 @@ import { usePreferences } from '../../hooks/useNotifications'
 import { askPermission, canNotify } from '../../lib/desktopNotify'
 import { useAuth } from '../auth/AuthProvider'
 import { ghostBtn } from '../../lib/ui'
+import { currentSubscription, disablePush, enablePush, pushSupported } from '../../lib/push'
 
 const CHANNELS: { key: keyof Channels; label: string }[] = [
   { key: 'in_app', label: 'Dans l’appli' },
@@ -22,6 +23,17 @@ export default function PreferencesPage() {
   const [taps, setTaps] = useState(0)
   const [testMsg, setTestMsg] = useState<string | null>(null)
   const [perm, setPerm] = useState(canNotify() ? Notification.permission : 'denied')
+
+  const [pushOn, setPushOn] = useState(false)
+  const [pushMsg, setPushMsg] = useState<string | null>(null)
+  useEffect(() => { currentSubscription().then((s) => setPushOn(!!s)) }, [])
+
+  async function togglePush() {
+    setPushMsg(null)
+    if (pushOn) { await disablePush(); setPushOn(false); return }
+    const r = await enablePush(uid)
+    if (r.ok) setPushOn(true); else setPushMsg(r.reason)
+  }
 
   async function toggle(type: NotifType, key: keyof Channels, value: boolean) {
     const current = prefs?.get(type) ?? defaultChannels(type)
@@ -45,6 +57,19 @@ export default function PreferencesPage() {
         <div className="mt-4 flex items-center gap-3 rounded-xl bg-amber-50 p-3 text-sm dark:bg-amber-950">
           <span>Les notifications système ne sont pas encore autorisées sur ce navigateur.</span>
           <button className={ghostBtn} onClick={async () => setPerm(await askPermission())}>Autoriser</button>
+        </div>
+      )}
+
+      {pushSupported() && (
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-white p-3 text-sm shadow-sm dark:bg-slate-800">
+          <span className="flex-1">
+            <b>Notifications push sur cet appareil</b>
+            <span className="block text-xs text-slate-400">
+              {pushOn ? 'Activées : tu seras prévenu même quand l’appli est fermée.' : 'Désactivées sur ce navigateur / téléphone. Sur iPhone : ajoute d’abord l’appli à l’écran d’accueil.'}
+            </span>
+            {pushMsg && <span role="alert" className="block text-xs text-red-600">{pushMsg}</span>}
+          </span>
+          <button className={ghostBtn} onClick={togglePush}>{pushOn ? 'Désactiver' : 'Activer'}</button>
         </div>
       )}
 
