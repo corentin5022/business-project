@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  CalendarDays, CheckSquare, ChartGantt, FileText, FolderOpen, House, LogOut, Menu, MessageSquare, Moon, Plus, Search, Sun, UserCircle, Users, X,
+  CalendarDays, CheckSquare, ChartGantt, FileText, FolderOpen, House, LogOut, Menu, MessageSquare, Moon, Newspaper, Plus, Search, Sun, UserCircle, Users, X,
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useTheme } from '../../hooks/useTheme'
@@ -76,6 +76,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
 
       <nav className="flex flex-col gap-0.5" aria-label="Navigation principale">
         <NavLink to="/" end className={navCls}><House size={17} />Accueil</NavLink>
+        <NavLink to="/actualite" className={navCls}><Newspaper size={17} />Actualité</NavLink>
         <NavLink to="/mes-taches" className={navCls}><CheckSquare size={17} />Mes tâches</NavLink>
         <NavLink to="/calendrier" className={navCls}><CalendarDays size={17} />Calendrier</NavLink>
         <NavLink to="/gantt" className={navCls}><ChartGantt size={17} />Gantt</NavLink>

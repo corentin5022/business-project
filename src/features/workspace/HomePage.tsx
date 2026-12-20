@@ -16,6 +16,8 @@ import FileLink from '../files/FileLink'
 import Avatar from '../../components/layout/Avatar'
 import { useSchedule } from '../../hooks/useSchedule'
 import { useCalendarEvents } from '../../hooks/useCalendarEvents'
+import { useActivity } from '../../hooks/useActivity'
+import { ActivityRow } from './ActivityPage'
 import { slotDay, slotDayLabel, slotTime } from '../../lib/schedule'
 import { Empty, HealthBadge, PageHeader, ProgressBar, Section, Stat } from '../../components/ui'
 
@@ -30,6 +32,7 @@ export default function HomePage({ info }: { info: NonNullable<WorkspaceInfo> })
   const { data: profile } = useProfile()
   const { data: sched } = useSchedule()
   const { data: marks = [] } = useCalendarEvents(ws)
+  const { data: activity = [] } = useActivity(ws, 6)
   const { data: tasks = [] } = useTasks()
   const { data: deps = [] } = useDependencies()
   const { data: projects = [] } = useProjects(ws)
@@ -133,6 +136,11 @@ export default function HomePage({ info }: { info: NonNullable<WorkspaceInfo> })
               </Section>
             )
           })()}
+          {activity.length > 0 && (
+            <Section title="Fil d’actualité" action={<Link to="/actualite" className={moreLink}>Tout voir</Link>}>
+              <ul>{activity.slice(0, 5).map((i) => <ActivityRow key={i.id} item={i} people={people} />)}</ul>
+            </Section>
+          )}
           <Section title="Santé des projets" count={projects.length}>
             <div className="flex flex-col gap-1">
               {projects.map((p) => {

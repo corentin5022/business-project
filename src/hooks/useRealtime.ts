@@ -7,7 +7,7 @@ const TABLES = [
   'subtasks', 'task_comments', 'task_deadline_history',
   'channels', 'channel_follows', 'messages', 'message_reactions',
 ]
-const STABLE = ['profile', 'workspace', 'members', 'note-doc']
+const STABLE = ['schedule', 'profile', 'workspace', 'members', 'note-doc']
 
 // Écoute la base en direct : dès qu'un collègue modifie quelque chose, on recharge les données affichées.
 export function useRealtimeSync() {

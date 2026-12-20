@@ -44,7 +44,7 @@ export type Task = {
   created_by: string | null
   created_at: string
   updated_at: string
-  task_assignees: { user_id: string }[]
+  task_assignees: { user_id: string; done_at: string | null; done_note: string }[]
   subtasks: { id: string; done: boolean }[]
 }
 

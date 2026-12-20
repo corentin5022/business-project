@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import type { Comment, Dependency, HistoryEntry, Profile, Project, Subtask, Task } from '../lib/types'
 
-const TASK_SELECT = '*, task_assignees(user_id), subtasks(id, done)'
+const TASK_SELECT = '*, task_assignees(user_id, done_at, done_note), subtasks(id, done)'
 
 export function useProjects(workspaceId: string) {
   return useQuery({

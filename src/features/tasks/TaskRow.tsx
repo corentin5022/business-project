@@ -6,6 +6,7 @@ import type { Dependency, Profile, Project, Task } from '../../lib/types'
 import { isOverdue } from '../../lib/dates'
 import { unfinishedPrerequisites } from '../../lib/taskRules'
 import { AvatarStack, DueChip, PriorityFlag } from '../../components/ui'
+import { useAuth } from '../auth/AuthProvider'
 
 // Une ligne de tâche, réutilisée sur l'accueil et « Mes tâches ».
 // Le rond à gauche termine la tâche d'un clic (sauf si elle est bloquée par un prérequis).
@@ -19,8 +20,15 @@ export default function TaskRow({ task, project, people, deps, allTasks, onOpen,
   showProject?: boolean
 }) {
   const qc = useQueryClient()
+  const { session } = useAuth()
+  const uid = session?.user.id
   const [busy, setBusy] = useState(false)
-  const done = task.status === 'done'
+  // Si je suis assigné(e), le rond coche MA part (la tâche se termine quand tout le monde a fini) ; sinon il termine la tâche.
+  const mine = task.task_assignees.find((a) => a.user_id === uid)
+  const shared = task.task_assignees.length
+  const partsDone = task.task_assignees.filter((a) => a.done_at).length
+  const taskDone = task.status === 'done'
+  const done = mine ? !!mine.done_at || taskDone : taskDone
   const blockers = unfinishedPrerequisites(task.id, deps, allTasks)
   const blocked = !done && blockers.length > 0
 
@@ -28,7 +36,8 @@ export default function TaskRow({ task, project, people, deps, allTasks, onOpen,
     e.stopPropagation()
     if (blocked || busy) return
     setBusy(true)
-    await supabase.from('tasks').update({ status: done ? 'todo' : 'done' }).eq('id', task.id)
+    if (mine) await supabase.from('task_assignees').update({ done_at: mine.done_at ? null : new Date().toISOString() }).match({ task_id: task.id, user_id: uid })
+    else await supabase.from('tasks').update({ status: done ? 'todo' : 'done' }).eq('id', task.id)
     await qc.invalidateQueries({ queryKey: ['tasks'] })
     setBusy(false)
   }
@@ -36,13 +45,13 @@ export default function TaskRow({ task, project, people, deps, allTasks, onOpen,
   return (
     <div role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => { if (e.key === 'Enter') onOpen() }} data-overdue={isOverdue(task)}
       className="group flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 transition hover:bg-slate-50 dark:hover:bg-white/5">
-      <button onClick={toggle} disabled={blocked} aria-label={done ? 'Remettre à faire' : blocked ? `Bloquée par « ${blockers[0].title} »` : 'Marquer comme faite'}
-        title={blocked ? `Bloquée : termine d'abord « ${blockers[0].title} »` : done ? 'Remettre à faire' : 'Marquer comme faite'}
+      <button onClick={toggle} disabled={blocked} aria-label={done ? (mine ? 'Décocher ma part' : 'Remettre à faire') : blocked ? `Bloquée par « ${blockers[0].title} »` : (mine ? 'Cocher ma part' : 'Marquer comme faite')}
+        title={blocked ? `Bloquée : termine d'abord « ${blockers[0].title} »` : done ? (mine ? 'Décocher ma part' : 'Remettre à faire') : (mine && shared > 1 ? 'Cocher ma part de la tâche' : 'Marquer comme faite')}
         className={'relative flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition ' + (done ? 'text-emerald-500' : blocked ? 'text-slate-300 dark:text-slate-600' : 'text-slate-300 hover:text-emerald-500 dark:text-slate-500')}>
         {done ? <CircleCheck size={20} /> : blocked ? <Lock size={15} /> : <><Circle size={20} strokeWidth={1.8} /><Check size={12} strokeWidth={3} className="absolute opacity-0 transition group-hover:opacity-100" /></>}
       </button>
       <div className="min-w-0 flex-1">
-        <p className={'truncate text-sm font-medium ' + (done ? 'text-slate-400 line-through' : '')}>{task.title}</p>
+        <p className={'truncate text-sm font-medium ' + (taskDone ? 'text-slate-400 line-through' : '')}>{task.title}{shared > 1 && <span className="tnum ml-2 rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-500 dark:bg-slate-700 dark:text-slate-300" title="Personnes qui ont fini leur part">{partsDone}/{shared}</span>}</p>
         <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
           {showProject && project && (
             <span className="flex min-w-0 items-center gap-1.5"><span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: project.color }} /><span className="truncate">{project.name}</span></span>

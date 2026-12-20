@@ -13,6 +13,7 @@ import { useWorkspace } from '../../hooks/useData'
 import FilesPanel from '../files/FilesPanel'
 import CanvaPanel from '../canva/CanvaPanel'
 import Modal from '../../components/ui/Modal'
+import PartsPanel from './PartsPanel'
 
 type Props = {
   taskId: string | null // null = nouvelle tâche
@@ -155,7 +156,8 @@ function Side({ task, projectTasks, deps, people, refresh }: {
   const sec = 'border-t border-slate-200 pt-3 dark:border-slate-700'
   return (
     <aside className="flex flex-col gap-4 text-sm">
-      <section>
+      <PartsPanel task={task} people={people} />
+      <section className={task.task_assignees.length ? sec : ''}>
         <h3 className="mb-1 font-medium">Sous-tâches</h3>
         {subtasks.map((s) => (
           <div key={s.id} className="flex items-center gap-2 py-0.5">

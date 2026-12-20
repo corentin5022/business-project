@@ -6,6 +6,7 @@ import AuthPage from './features/auth/AuthPage'
 import OnboardingPage from './features/workspace/OnboardingPage'
 import HomePage from './features/workspace/HomePage'
 import TeamPage from './features/workspace/TeamPage'
+import ActivityPage from './features/workspace/ActivityPage'
 import ProfilePage from './features/profile/ProfilePage'
 import ProjectPage from './features/projects/ProjectPage'
 import MyTasksPage from './features/tasks/MyTasksPage'
@@ -42,6 +43,7 @@ function Protected() {
       <Route element={<AppShell info={info} />}>
         <Route index element={<HomePage info={info} />} />
         <Route path="equipe" element={<TeamPage info={info} />} />
+        <Route path="actualite" element={<ActivityPage info={info} />} />
         <Route path="mes-taches" element={<MyTasksPage info={info} />} />
         <Route path="calendrier" element={<CalendarPage info={info} />} />
         <Route path="gantt" element={<GanttPage info={info} />} />
