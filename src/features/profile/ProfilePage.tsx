@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase'
 import { frenchError } from '../../lib/errors'
 import { useProfile, useWorkspace } from '../../hooks/useData'
 import ScheduleSection from './ScheduleSection'
+import PasswordSection from './PasswordSection'
 import { useAuth } from '../auth/AuthProvider'
 import Avatar from '../../components/layout/Avatar'
 
@@ -78,6 +79,7 @@ export default function ProfilePage() {
         {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       </form>
       {ws && <ScheduleSection workspaceId={ws.workspace.id} />}
+      <PasswordSection />
     </div>
   )
 }
