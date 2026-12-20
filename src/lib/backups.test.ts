@@ -24,3 +24,20 @@ describe('sauvegardes', () => {
     expect(backupIsStale([{ created_at: '2026-12-01T00:00:00Z' }, { created_at: '2027-01-11T03:00:00Z' }], now)).toBe(false)
   })
 })
+
+import { restoreIsEmpty, restoreSummary } from './backups'
+
+describe('restauration', () => {
+  it('résume ce qui sera récupéré, avec les pluriels', () => {
+    expect(restoreSummary({ projects: 1, tasks: 3, messages: 12, task_assignees: 4, project_members: 2 })).toBe('1 projet, 3 tâches, 12 messages')
+    expect(restoreSummary({ channels: 1, calendar_events: 2 })).toBe('2 événements, 1 canal')
+  })
+  it('ne liste pas les liens techniques', () => {
+    expect(restoreSummary({ task_assignees: 4, project_members: 2 })).toBeNull()
+  })
+  it('détecte une restauration vide', () => {
+    expect(restoreIsEmpty({})).toBe(true)
+    expect(restoreIsEmpty({ tasks: 0 })).toBe(true)
+    expect(restoreIsEmpty({ tasks: 1 })).toBe(false)
+  })
+})

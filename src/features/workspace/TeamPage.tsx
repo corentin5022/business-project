@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
-import { backupIsStale, backupNow, backupSummary, downloadBackup, listBackups } from '../../lib/backups'
+import { backupIsStale, backupNow, backupSummary, downloadBackup, listBackups, restoreBackup, restoreIsEmpty, restoreSummary, type RestoreResult } from '../../lib/backups'
 import { timeAgo } from '../../lib/dates'
 import { exportWorkspace, formatSize, getDriveQuota, type ExportResult } from '../../lib/drive'
 import { ghostBtn, primaryBtn } from '../../lib/ui'
@@ -20,6 +20,22 @@ export default function TeamPage({ info }: { info: NonNullable<WorkspaceInfo> })
   const [saving, setSaving] = useState(false)
   const [backupError, setBackupError] = useState<string | null>(null)
   const [code, setCode] = useState<string | null>(null)
+  const [resto, setResto] = useState<{ id: string; preview: RestoreResult | null; busy: boolean; done: RestoreResult | null } | null>(null)
+
+  async function openRestore(id: string) {
+    setBackupError(null); setResto({ id, preview: null, busy: true, done: null })
+    try { setResto({ id, preview: await restoreBackup(id, true), busy: false, done: null }) }
+    catch (e) { setResto(null); setBackupError((e as Error).message) }
+  }
+  async function confirmRestore() {
+    if (!resto) return
+    setResto({ ...resto, busy: true }); setBackupError(null)
+    try {
+      const done = await restoreBackup(resto.id, false)
+      setResto({ ...resto, busy: false, done })
+      await qc.invalidateQueries()
+    } catch (e) { setResto(null); setBackupError((e as Error).message) }
+  }
   const [codeError, setCodeError] = useState<string | null>(null)
 
   async function newCode() {
@@ -144,10 +160,37 @@ export default function TeamPage({ info }: { info: NonNullable<WorkspaceInfo> })
               <li key={b.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
                 <span className="min-w-0 flex-1">
                   <span className="font-medium">{new Date(b.created_at).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}</span>{' '}
-                  <span className="text-slate-400">({b.kind === 'auto' ? 'automatique' : 'manuelle'}, {timeAgo(b.created_at)})</span>
+                  <span className="text-slate-400">({b.kind === 'auto' ? 'automatique' : b.kind === 'manuel' ? 'manuelle' : 'avant une restauration'}, {timeAgo(b.created_at)})</span>
                   <span className="block text-slate-500 dark:text-slate-400">{backupSummary(b.counts)}</span>
                 </span>
                 <button className={ghostBtn} onClick={() => download(b)}>Télécharger</button>
+                <button className={ghostBtn} onClick={() => openRestore(b.id)} disabled={resto?.busy}>Restaurer…</button>
+                {resto?.id === b.id && (
+                  <div className="basis-full rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-900" role="region" aria-label="Restauration">
+                    {resto.busy && !resto.done && <p>{resto.preview ? 'Restauration en cours…' : 'Analyse de la sauvegarde…'}</p>}
+                    {resto.done ? (
+                      <>
+                        <p role="status" className="text-emerald-700 dark:text-emerald-400">
+                          ✓ {restoreIsEmpty(resto.done) ? 'Rien à restaurer : tout était déjà là.' : `Récupéré : ${restoreSummary(resto.done) ?? 'quelques liens entre éléments'}.`}
+                        </p>
+                        <button className={ghostBtn + ' mt-2'} onClick={() => setResto(null)}>Fermer</button>
+                      </>
+                    ) : resto.preview && (
+                      <>
+                        {restoreIsEmpty(resto.preview)
+                          ? <p>Rien à récupérer : tout ce que contient cette sauvegarde est déjà présent.</p>
+                          : <p>Cette sauvegarde permet de <strong>récupérer</strong> : {restoreSummary(resto.preview) ?? 'quelques liens entre éléments'}.</p>}
+                        <p className="mt-1 text-slate-500 dark:text-slate-400">
+                          Rien de ce qui existe aujourd’hui n’est supprimé ni modifié : seul ce qui a disparu revient. Une sauvegarde de sécurité est faite juste avant. Les fichiers déposés ne sont pas concernés (ceux d’une tâche supprimée restent 30 jours dans la corbeille de Google Drive).
+                        </p>
+                        <div className="mt-2 flex gap-2">
+                          {!restoreIsEmpty(resto.preview) && <button className={primaryBtn} onClick={confirmRestore} disabled={resto.busy}>Restaurer</button>}
+                          <button className={ghostBtn} onClick={() => setResto(null)}>Annuler</button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
               </li>
             ))}
             {backups.data?.length === 0 && <li className="py-2 text-slate-400">Aucune sauvegarde pour l'instant.</li>}

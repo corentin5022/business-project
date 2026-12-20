@@ -3,7 +3,7 @@ import { supabase } from './supabase'
 export type BackupInfo = {
   id: string
   created_at: string
-  kind: 'auto' | 'manuel'
+  kind: 'auto' | 'manuel' | 'avant_restauration'
   counts: Record<string, number>
 }
 
@@ -59,3 +59,36 @@ export function backupIsStale(list: Pick<BackupInfo, 'created_at'>[], now = Date
   const newest = Math.max(...list.map((b) => Date.parse(b.created_at)))
   return now - newest > days * 86_400_000
 }
+
+export type RestoreResult = Record<string, number>
+
+/** dry = true : aperçu (rien n'est modifié). dry = false : restaure vraiment. */
+export async function restoreBackup(id: string, dry: boolean): Promise<RestoreResult> {
+  const { data, error } = await supabase.rpc('restore_backup', { bid: id, dry })
+  if (error) throw error
+  return (data ?? {}) as RestoreResult
+}
+
+// [singulier, pluriel] — les tables « techniques » (liens entre éléments) ne sont pas listées
+const RESTORE_LABELS: Record<string, [string, string]> = {
+  projects: ['projet', 'projets'],
+  tasks: ['tâche', 'tâches'],
+  subtasks: ['sous-tâche', 'sous-tâches'],
+  task_comments: ['commentaire', 'commentaires'],
+  messages: ['message', 'messages'],
+  notes: ['note', 'notes'],
+  calendar_events: ['événement', 'événements'],
+  file_folders: ['dossier de fichiers', 'dossiers de fichiers'],
+  canva_links: ['design Canva', 'designs Canva'],
+  channels: ['canal', 'canaux'],
+}
+
+/** « 1 projet, 3 tâches, 12 messages » — ou null s'il n'y a rien de visible à récupérer. */
+export function restoreSummary(res: RestoreResult): string | null {
+  const parts = Object.entries(RESTORE_LABELS)
+    .filter(([k]) => (res[k] ?? 0) > 0)
+    .map(([k, [one, many]]) => `${res[k]} ${res[k] > 1 ? many : one}`)
+  return parts.length ? parts.join(', ') : null
+}
+
+export const restoreIsEmpty = (res: RestoreResult) => Object.values(res).every((n) => !n)
