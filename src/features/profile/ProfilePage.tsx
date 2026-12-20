@@ -2,7 +2,8 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import { frenchError } from '../../lib/errors'
-import { useProfile } from '../../hooks/useData'
+import { useProfile, useWorkspace } from '../../hooks/useData'
+import ScheduleSection from './ScheduleSection'
 import { useAuth } from '../auth/AuthProvider'
 import Avatar from '../../components/layout/Avatar'
 
@@ -14,6 +15,7 @@ export default function ProfilePage() {
   const uid = session!.user.id
   const qc = useQueryClient()
   const { data: profile } = useProfile()
+  const { data: ws } = useWorkspace()
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [message, setMessage] = useState<string | null>(null)
@@ -75,6 +77,7 @@ export default function ProfilePage() {
         {message && <p className="text-sm text-emerald-600">{message}</p>}
         {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
       </form>
+      {ws && <ScheduleSection workspaceId={ws.workspace.id} />}
     </div>
   )
 }

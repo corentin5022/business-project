@@ -135,3 +135,16 @@ export type CanvaLink = {
   created_by: string | null
   created_at: string
 }
+
+export type CalendarEventRow = {
+  id: string
+  workspace_id: string
+  project_id: string | null
+  title: string
+  note: string
+  starts_at: string
+  ends_at: string | null
+  all_day: boolean
+  created_by: string | null
+  created_at: string
+}

@@ -15,6 +15,7 @@ import TaskRow from '../tasks/TaskRow'
 import FileLink from '../files/FileLink'
 import Avatar from '../../components/layout/Avatar'
 import { useSchedule } from '../../hooks/useSchedule'
+import { useCalendarEvents } from '../../hooks/useCalendarEvents'
 import { slotDay, slotDayLabel, slotTime } from '../../lib/schedule'
 import { Empty, HealthBadge, PageHeader, ProgressBar, Section, Stat } from '../../components/ui'
 
@@ -28,6 +29,7 @@ export default function HomePage({ info }: { info: NonNullable<WorkspaceInfo> })
   const uid = session!.user.id
   const { data: profile } = useProfile()
   const { data: sched } = useSchedule()
+  const { data: marks = [] } = useCalendarEvents(ws)
   const { data: tasks = [] } = useTasks()
   const { data: deps = [] } = useDependencies()
   const { data: projects = [] } = useProjects(ws)
@@ -95,6 +97,22 @@ export default function HomePage({ info }: { info: NonNullable<WorkspaceInfo> })
         </div>
 
         <div className="flex min-w-0 flex-col gap-5">
+          {(() => {
+            const next = marks.filter((e) => new Date(e.ends_at ?? e.starts_at).getTime() >= Date.now() - (e.all_day ? 86400_000 : 0)).slice(0, 4)
+            if (!next.length) return null
+            return (
+              <Section title="Événements importants" action={<Link to="/calendrier" className={moreLink}>Calendrier</Link>}>
+                <ul className="flex flex-col gap-1">
+                  {next.map((e) => (
+                    <li key={e.id} className="flex gap-3 rounded-lg px-3 py-1.5 text-sm">
+                      <span className="w-28 shrink-0 text-slate-500 dark:text-slate-400"><span className="block capitalize">{slotDayLabel(e.starts_at)}</span>{!e.all_day && <span className="tnum text-xs">{slotTime(e.starts_at)}</span>}</span>
+                      <span className="min-w-0 truncate font-medium">★ {e.title}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            )
+          })()}
           {sched?.configured && !sched.error && (() => {
             const today = slotDay(new Date().toISOString())
             const upcoming = sched.events.filter((e) => new Date(e.end ?? e.start).getTime() >= Date.now())

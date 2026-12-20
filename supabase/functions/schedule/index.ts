@@ -1,4 +1,4 @@
-// Edge Function « schedule » : synchronise l'emploi du temps d'un lien iCal (NetYpareo, Google Agenda…).
+// Edge Function « schedule » : synchronise l'emploi du temps PERSONNEL (un lien par personne) d'un lien iCal (NetYpareo, Google Agenda…).
 //   GET  ?action=events                  -> événements (tous les membres de l'espace)
 //   POST ?action=save   {workspace_id, url, label?}  -> (admin) enregistre le lien après l'avoir testé
 //   POST ?action=remove {workspace_id}               -> (admin) retire le lien
@@ -110,9 +110,10 @@ async function load(url: string, force = false) {
   return entry
 }
 
-// Garde une fenêtre utile : 60 jours en arrière, 1 an en avant.
+// Garde une fenêtre utile : rien avant le 4 janvier 2027 (début du Business Project), puis jusqu'à 1 an en avant.
+const START = Date.parse('2027-01-04T00:00:00+01:00')
 function windowed(events: Ev[]): Ev[] {
-  const from = Date.now() - 60 * 86400_000, to = Date.now() + 400 * 86400_000
+  const from = Math.max(START, Date.now() - 60 * 86400_000), to = Math.max(START, Date.now()) + 400 * 86400_000
   return events.filter((e) => { const t = Date.parse(e.start); return t >= from && t <= to }).sort((a, b) => a.start.localeCompare(b.start)).slice(0, 2000)
 }
 
@@ -129,7 +130,7 @@ Deno.serve(async (req) => {
     if (req.method === 'GET' && action === 'events') {
       const { data: m } = await me.from('workspace_members').select('workspace_id').eq('user_id', uid).limit(1).maybeSingle()
       if (!m) return json({ configured: false, events: [] })
-      const { data: feed } = await admin.from('schedule_feeds').select('url,label,updated_at').eq('workspace_id', m.workspace_id).maybeSingle()
+      const { data: feed } = await admin.from('schedule_feeds').select('url,label,updated_at').eq('workspace_id', m.workspace_id).eq('user_id', uid).maybeSingle()
       if (!feed) return json({ configured: false, events: [] })
       try {
         const { at, data } = await load(feed.url)
@@ -143,16 +144,16 @@ Deno.serve(async (req) => {
       const body = await req.json().catch(() => ({}))
       const wid: string = body.workspace_id ?? ''
       const { data: m } = await me.from('workspace_members').select('role').eq('workspace_id', wid).eq('user_id', uid).maybeSingle()
-      if (m?.role !== 'admin') return json({ error: 'Seul un administrateur peut gérer l’emploi du temps.' }, 403)
+      if (!m) return json({ error: 'Tu ne fais pas partie de cet espace.' }, 403)
       if (action === 'remove') {
-        await admin.from('schedule_feeds').delete().eq('workspace_id', wid)
+        await admin.from('schedule_feeds').delete().eq('workspace_id', wid).eq('user_id', uid)
         return json({ ok: true })
       }
       const url = String(body.url ?? '').trim()
       const { at, data } = await load(url, true) // teste le lien avant de l'enregistrer
       void at
       const label = String(body.label ?? '').trim().slice(0, 60) || data.label || 'Emploi du temps'
-      const { error } = await admin.from('schedule_feeds').upsert({ workspace_id: wid, url, label, updated_by: uid, updated_at: new Date().toISOString() })
+      const { error } = await admin.from('schedule_feeds').upsert({ workspace_id: wid, user_id: uid, url, label, updated_by: uid, updated_at: new Date().toISOString() }, { onConflict: 'workspace_id,user_id' })
       if (error) return json({ error: 'Enregistrement impossible.' }, 500)
       return json({ ok: true, label, count: windowed(data.events).length })
     }
