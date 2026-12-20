@@ -71,8 +71,13 @@ Les rappels de deadline partent automatiquement **7 jours avant**, **48 h avant*
 
 ## 4. Où trouver les installateurs
 
-Les installateurs sont fabriqués par GitHub (onglet **Actions** du dépôt → **Installateurs bureau**).
-Le dépôt est **privé** : pour télécharger, il faut avoir été ajouté au dépôt (**Settings → Collaborators → Add people**).
+Le dépôt est **public** : pas besoin de compte pour télécharger.
+
+- **Page de téléchargement (toutes les versions)** : https://github.com/corentin5022/business-project/releases/latest
+- **Windows** : https://github.com/corentin5022/business-project/releases/latest/download/Business-Project-1.1.0-win-x64.exe
+- **Mac** : https://github.com/corentin5022/business-project/releases/latest/download/Business-Project-1.1.0-mac-universal.dmg
+
+(Les liens directs portent le numéro de version : après une nouvelle version, utilise la page « releases/latest ».)
 
 **Fabriquer une nouvelle version** (par un administrateur) :
 ```powershell
