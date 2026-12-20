@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { frenchError } from '../../lib/errors'
+import { cleanResetCode, confirmPasswordReset, requestPasswordReset } from '../../lib/passwordReset'
 import { useAuth } from './AuthProvider'
 import { Bell, ListChecks, MessageSquare } from 'lucide-react'
 import { Logo } from '../../components/ui'
@@ -11,20 +12,36 @@ const input = inputCls + ' py-2.5'
 
 export default function AuthPage() {
   const { session } = useAuth()
-  const [mode, setMode] = useState<'login' | 'signup'>('login')
+  const [mode, setMode] = useState<'login' | 'signup' | 'forgot' | 'reset'>('login')
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [code, setCode] = useState('')
+  const [info, setInfo] = useState<string | null>(null)
 
   if (session) return <Navigate to="/" replace />
 
   async function submit(e: FormEvent) {
     e.preventDefault()
     setError(null)
+    setInfo(null)
     setBusy(true)
+    if (mode === 'forgot') {
+      try { await requestPasswordReset(email.trim()); setMode('reset'); setInfo('Si un compte existe avec cet e-mail, un code à 8 chiffres vient d’être envoyé (pense à regarder les indésirables).') }
+      catch (err) { setError((err as Error).message) }
+      setBusy(false); return
+    }
+    if (mode === 'reset') {
+      try {
+        await confirmPasswordReset(email.trim(), code, password)
+        const r = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+        if (r.error) { setMode('login'); setInfo('Mot de passe changé. Connecte-toi avec le nouveau.') }
+      } catch (err) { setError((err as Error).message) }
+      setBusy(false); return
+    }
     const result =
       mode === 'login'
         ? await supabase.auth.signInWithPassword({ email, password })
@@ -55,9 +72,9 @@ export default function AuthPage() {
       <main className="flex items-center justify-center p-6">
         <form onSubmit={submit} className="flex w-full max-w-sm flex-col gap-3">
           <div className="mb-2 flex items-center gap-3 md:hidden"><Logo size={36} /><span className="text-lg font-bold">Business Project</span></div>
-          <h1 className="text-2xl font-bold">{mode === 'login' ? 'Bon retour 👋' : 'Rejoins l’équipe'}</h1>
+          <h1 className="text-2xl font-bold">{mode === 'login' ? 'Bon retour 👋' : mode === 'signup' ? 'Rejoins l’équipe' : mode === 'forgot' ? 'Mot de passe oublié' : 'Nouveau mot de passe'}</h1>
           <p className="mb-2 text-sm text-slate-500 dark:text-slate-400">
-            {mode === 'login' ? 'Connecte-toi pour retrouver ton équipe.' : 'Crée ton compte.'}
+            {mode === 'login' ? 'Connecte-toi pour retrouver ton équipe.' : mode === 'signup' ? 'Crée ton compte.' : mode === 'forgot' ? 'Indique ton e-mail : on t’envoie un code à 8 chiffres.' : 'Saisis le code reçu par e-mail et choisis un nouveau mot de passe.'}
           </p>
 
           {mode === 'signup' && (
@@ -70,18 +87,30 @@ export default function AuthPage() {
           )}
           <input className={input} type="email" placeholder="Email" required autoComplete="email"
             value={email} onChange={(e) => setEmail(e.target.value)} />
-          <input className={input} type="password" placeholder="Mot de passe (6 caractères min.)" required
-            minLength={6} autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-            value={password} onChange={(e) => setPassword(e.target.value)} />
+          {mode === 'reset' && (
+            <input className={input + ' text-center font-mono tracking-widest'} inputMode="numeric" autoComplete="one-time-code"
+              placeholder="Code à 8 chiffres" required value={code} aria-label="Code reçu par e-mail"
+              onChange={(e) => setCode(cleanResetCode(e.target.value))} />
+          )}
+          {mode !== 'forgot' && (
+            <input className={input} type="password" placeholder={mode === 'reset' ? 'Nouveau mot de passe (6 caractères min.)' : 'Mot de passe (6 caractères min.)'} required
+              minLength={6} autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              value={password} onChange={(e) => setPassword(e.target.value)} />
+          )}
+          {mode === 'login' && (
+            <button type="button" className="-mt-1 self-end text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-300"
+              onClick={() => { setMode('forgot'); setError(null); setInfo(null) }}>Mot de passe oublié ?</button>
+          )}
 
+          {info && <p role="status" className="rounded-lg bg-emerald-50 p-2.5 text-sm text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">{info}</p>}
           {error && <p role="alert" className="rounded-lg bg-red-50 p-2.5 text-sm text-red-700 dark:bg-red-500/15 dark:text-red-300">{error}</p>}
 
           <button disabled={busy} className={primaryBtn + ' mt-1 py-2.5'}>
-            {busy ? '…' : mode === 'login' ? 'Se connecter' : "S'inscrire"}
+            {busy ? '…' : mode === 'login' ? 'Se connecter' : mode === 'signup' ? "S'inscrire" : mode === 'forgot' ? 'Envoyer le code' : 'Changer le mot de passe'}
           </button>
           <button type="button" className="mt-1 text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-300"
-            onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setError(null) }}>
-            {mode === 'login' ? "Pas encore de compte ? S'inscrire" : 'Déjà un compte ? Se connecter'}
+            onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setError(null); setInfo(null) }}>
+            {mode === 'login' ? "Pas encore de compte ? S'inscrire" : mode === 'signup' ? 'Déjà un compte ? Se connecter' : '← Retour à la connexion'}
           </button>
         </form>
       </main>
