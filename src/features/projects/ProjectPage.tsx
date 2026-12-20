@@ -75,9 +75,9 @@ export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo>
   const rendu = stats.daysLeft === null ? null : stats.daysLeft < 0 ? 'Rendu dépassé' : stats.daysLeft === 0 ? "Rendu aujourd'hui" : `Rendu dans ${stats.daysLeft} j`
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="max-w-6xl">
       <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
-        <span className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-bold text-white shadow-sm" style={{ background: project.color }}>{project.name.replace(/^\[[^\]]*\]\s*/, '').charAt(0).toUpperCase()}</span>
+        <span className="mt-1 hidden h-11 w-11 shrink-0 sm:flex items-center justify-center rounded-xl text-lg font-bold text-white shadow-sm" style={{ background: project.color }}>{project.name.replace(/^\[[^\]]*\]\s*/, '').charAt(0).toUpperCase()}</span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1 className="text-2xl font-bold leading-tight md:text-[1.75rem]">{project.name}</h1>
@@ -88,7 +88,7 @@ export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo>
             {rendu && <span className={'font-medium ' + (stats.daysLeft! < 0 ? 'text-red-600 dark:text-red-400' : '')}>{rendu}</span>}
           </p>
         </div>
-        <div className="ml-auto flex gap-2">
+        <div className="flex w-full gap-2 sm:ml-auto sm:w-auto">
           <button className={ghostBtn} onClick={() => setEditing(true)}><Pencil size={15} />Modifier</button>
           <button className={primaryBtn} onClick={() => setDialog({ taskId: null })}><Plus size={16} />Tâche</button>
         </div>

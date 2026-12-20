@@ -98,7 +98,7 @@ export default function FilesPage({ info }: { info: NonNullable<WorkspaceInfo> }
           <h1 className="text-2xl font-semibold">Fichiers</h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Tout est rangé dans le Google Drive du groupe, dossier « Business Project ».</p>
         </div>
-        <label className="ml-auto flex cursor-pointer items-center gap-2 text-sm text-slate-600 dark:text-slate-300" title="Les images lourdes sont réduites avant l’envoi (2560 px max). Les fichiers de plus de 20 Mo sont proposés en .zip.">
+        <label className="flex cursor-pointer items-center gap-2 text-sm sm:ml-auto text-slate-600 dark:text-slate-300" title="Les images lourdes sont réduites avant l’envoi (2560 px max). Les fichiers de plus de 20 Mo sont proposés en .zip.">
           <input type="checkbox" checked={compress} onChange={(e) => { setCompress(e.target.checked); setCompressionEnabled(e.target.checked) }} />
           Compresser les images à l’envoi
         </label>

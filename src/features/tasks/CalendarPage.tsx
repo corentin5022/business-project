@@ -45,7 +45,7 @@ export default function CalendarPage({ info }: { info: NonNullable<WorkspaceInfo
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white" style={{ background: SCHEDULE_COLOR }}><CalendarClock size={18} /></span>
           <div className="min-w-0 flex-1">
             <p className="font-semibold">{slot.title}</p>
-            <p className="text-sm capitalize text-slate-500 dark:text-slate-400">
+            <p className="text-sm first-letter:uppercase text-slate-500 dark:text-slate-400">
               {slotDayLabel(slot.start)}{!slot.allDay && <> · {slotTime(slot.start)}{slot.end ? ' – ' + slotTime(slot.end) : ''}</>}
             </p>
             {slot.location && <p className="mt-1 flex items-center gap-1 text-sm"><MapPin size={14} /> {slot.location}</p>}

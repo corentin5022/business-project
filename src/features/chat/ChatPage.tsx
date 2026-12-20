@@ -189,7 +189,7 @@ export default function ChatPage({ info }: { info: NonNullable<WorkspaceInfo> })
                   new Date(m.created_at).getTime() - new Date(prev.created_at).getTime() < 5 * 60_000
                 return (
                   <div key={m.id}>
-                    {newDay && <div className="my-3 text-center text-xs capitalize text-slate-400">{dayLabel(m.created_at)}</div>}
+                    {newDay && <div className="my-3 text-center text-xs first-letter:uppercase text-slate-400">{dayLabel(m.created_at)}</div>}
                     <MessageRow m={m} people={people} uid={uid} compact={!!sameAuthor} highlighted={target === m.id}
                       replies={repliesOf(m.id).length}
                       onReact={react} onThread={() => setThread(m.id)} onTask={() => setTaskFor(m)}

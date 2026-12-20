@@ -71,7 +71,7 @@ export default function HomePage({ info }: { info: NonNullable<WorkspaceInfo> })
     : `${d.focus.length} tâche${d.focus.length > 1 ? 's' : ''} à traiter${myLate ? `, dont ${myLate} en retard` : ''}.`
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="max-w-6xl">
       <PageHeader eyebrow={dateLabel} title={`Bonjour ${profile?.first_name ?? ''}`} subtitle={summary} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -108,7 +108,7 @@ export default function HomePage({ info }: { info: NonNullable<WorkspaceInfo> })
                 <ul className="flex flex-col gap-1">
                   {next.map((e) => (
                     <li key={e.id} className="flex gap-3 rounded-lg px-3 py-1.5 text-sm">
-                      <span className="w-28 shrink-0 text-slate-500 dark:text-slate-400"><span className="block capitalize">{slotDayLabel(e.starts_at)}</span>{!e.all_day && <span className="tnum text-xs">{slotTime(e.starts_at)}</span>}</span>
+                      <span className="w-28 shrink-0 text-slate-500 dark:text-slate-400"><span className="block first-letter:uppercase">{slotDayLabel(e.starts_at)}</span>{!e.all_day && <span className="tnum text-xs">{slotTime(e.starts_at)}</span>}</span>
                       <span className="min-w-0 truncate font-medium">★ {e.title}</span>
                     </li>
                   ))}
@@ -124,7 +124,7 @@ export default function HomePage({ info }: { info: NonNullable<WorkspaceInfo> })
             const list = upcoming.filter((e) => slotDay(e.start) === day).slice(0, 6)
             return (
               <Section title={day === today ? 'Cours aujourd’hui' : 'Prochains cours'} action={<Link to="/calendrier" className={moreLink}>Calendrier</Link>}>
-                {day !== today && <p className="px-3 pb-1 text-xs capitalize text-slate-400">{slotDayLabel(upcoming[0].start)}</p>}
+                {day !== today && <p className="px-3 pb-1 text-xs first-letter:uppercase text-slate-400">{slotDayLabel(upcoming[0].start)}</p>}
                 <ul className="flex flex-col gap-1">
                   {list.map((e) => (
                     <li key={e.id} className="flex gap-3 rounded-lg px-3 py-1.5 text-sm">

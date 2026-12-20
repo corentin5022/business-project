@@ -146,7 +146,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
             Connexion internet perdue. L'appli a besoin d'internet : elle reprendra dès le retour du réseau.
           </div>
         )}
-        <main className="min-w-0 flex-1 p-4 md:p-8" style={{ paddingBottom: 'calc(var(--bottom-bar) + 1rem)' }}><InstallBanner /><Outlet /></main>
+        <main className="min-w-0 flex-1 p-4 md:p-8" style={{ paddingBottom: 'calc(var(--bottom-bar) + 1rem)' }}>{!location.pathname.startsWith('/chat') && <InstallBanner />}<Outlet /></main>
       </div>
 
       {/* Barre du bas sur téléphone */}

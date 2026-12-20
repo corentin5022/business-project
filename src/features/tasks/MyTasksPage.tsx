@@ -32,7 +32,7 @@ export default function MyTasksPage({ info }: { info: NonNullable<WorkspaceInfo>
   ]
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="max-w-3xl">
       <PageHeader title="Mes tâches" subtitle="Tout ce qui t'est assigné, du plus urgent au plus lointain."
         actions={<label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600 dark:text-slate-300"><input type="checkbox" className="h-4 w-4 accent-indigo-600" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} />Afficher les tâches faites</label>} />
       {mine.length === 0 && <p className="card p-8 text-center text-slate-500">Aucune tâche ne t'est assignée. 🎉</p>}

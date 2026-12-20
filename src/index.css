@@ -90,3 +90,25 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 /* ---------- Téléphone ---------- */
 .fc .fc-toolbar { flex-wrap: wrap; gap: .5rem; }
 .fc .fc-toolbar-title { font-size: 1.1rem; }
+
+/* ---------- Calendrier (FullCalendar) en mode sombre ---------- */
+.dark .fc {
+  --fc-page-bg-color: transparent;
+  --fc-border-color: rgb(255 255 255 / .1);
+  --fc-neutral-bg-color: rgb(255 255 255 / .05);
+  --fc-neutral-text-color: #94a3b8;
+  --fc-today-bg-color: rgb(99 102 241 / .16);
+  --fc-non-business-color: rgb(255 255 255 / .03);
+  --fc-button-bg-color: #334155;
+  --fc-button-border-color: #334155;
+  --fc-button-hover-bg-color: #475569;
+  --fc-button-hover-border-color: #475569;
+  --fc-button-active-bg-color: #4f46e5;
+  --fc-button-active-border-color: #4f46e5;
+  --fc-more-link-bg-color: transparent;
+}
+.dark .fc .fc-more-popover { background: var(--color-slate-800); }
+.fc .fc-more-link { font-weight: 600; color: var(--color-indigo-600); }
+.dark .fc .fc-more-link { color: #a5b4fc; }
+
+.dark { color-scheme: dark; }

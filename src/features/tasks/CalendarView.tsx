@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import FullCalendar from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import timeGridPlugin from '@fullcalendar/timegrid'
@@ -22,6 +23,8 @@ export default function CalendarView({ tasks, projects, onOpen, schedule = [], o
   onOpenEvent?: (e: CalendarEventRow) => void
   onPickDay?: (dateStr: string) => void
 }) {
+  const [narrow, setNarrow] = useState(() => window.innerWidth < 640)
+  useEffect(() => { const on = () => setNarrow(window.innerWidth < 640); window.addEventListener('resize', on); return () => window.removeEventListener('resize', on) }, [])
   const events = tasks.filter((t) => t.due_at).map((t) => {
     const color = isOverdue(t) ? '#dc2626' : t.status === 'done' ? '#94a3b8' : projects.find((p) => p.id === t.project_id)?.color ?? '#6366f1'
     return { id: t.id, title: t.title, start: t.due_at!, backgroundColor: color, borderColor: color }
@@ -35,7 +38,7 @@ export default function CalendarView({ tasks, projects, onOpen, schedule = [], o
         plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
         locales={[frLocale]}
         locale="fr"
-        timeZone="Europe/Paris"
+        timeZone="local"
         firstDay={1}
         height="auto"
         initialView="dayGridMonth"
@@ -44,7 +47,10 @@ export default function CalendarView({ tasks, projects, onOpen, schedule = [], o
         dateClick={(info) => onPickDay?.(info.dateStr)}
         headerToolbar={{ left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek' }}
         events={[...marks, ...slots, ...events]}
-        dayMaxEvents={4}
+        dayMaxEvents={narrow ? 2 : 4}
+        displayEventTime={!narrow}
+        moreLinkText={(n) => `+${n}`}
+        eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
         eventClick={(info) => {
           if (info.event.extendedProps.mark) {
             const m = important.find((x) => 'ev:' + x.id === info.event.id)

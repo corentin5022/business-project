@@ -216,9 +216,9 @@ export default function ExplorerView({ projects, folders, files, people, uid, is
             )
           })}
         </nav>
-        <div className="relative">
+        <div className="relative w-full lg:w-auto">
           <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input className={inputCls + ' !w-44 !pl-8'} placeholder="Chercher…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Chercher un fichier" />
+          <input className={inputCls + ' !pl-8 lg:!w-44'} placeholder="Chercher…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Chercher un fichier" />
         </div>
         <div className="flex overflow-hidden rounded-lg border border-slate-300 dark:border-slate-600" role="group" aria-label="Affichage">
           <button className={'px-2.5 py-2 ' + (view === 'icons' ? 'bg-indigo-600 text-white' : '')} onClick={() => setView('icons')} aria-label="Icônes" aria-pressed={view === 'icons'}><LayoutGrid size={15} /></button>
