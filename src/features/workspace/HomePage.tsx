@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, CalendarCheck, CalendarRange, Gauge } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { backupIsStale, listBackups } from '../../lib/backups'
 import { useMembers, useProfile, type WorkspaceInfo } from '../../hooks/useData'
 import { useDependencies, useProjects, useTasks } from '../../hooks/useProjects'
 import { useChannels } from '../../hooks/useChat'
@@ -34,6 +36,7 @@ export default function HomePage({ info }: { info: NonNullable<WorkspaceInfo> })
   const { data: marks = [] } = useCalendarEvents(ws)
   const { data: activity = [] } = useActivity(ws, 6)
   const { data: tasks = [] } = useTasks()
+  const backups = useQuery({ queryKey: ['backups', ws], queryFn: () => listBackups(ws), enabled: info.role === 'admin', retry: false, staleTime: 5 * 60_000 })
   const { data: deps = [] } = useDependencies()
   const { data: projects = [] } = useProjects(ws)
   const { data: members } = useMembers(ws)
@@ -66,13 +69,22 @@ export default function HomePage({ info }: { info: NonNullable<WorkspaceInfo> })
 
   const dateLabel = new Intl.DateTimeFormat('fr-FR', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
   const myLate = d.focus.filter(isOverdue).length
+  const teamOpen = tasks.filter((t) => t.status !== 'done').length
   const summary = d.focus.length === 0
-    ? 'Rien d’urgent pour toi : l’équipe avance sans t’attendre.'
+    ? tasks.length === 0 ? 'Aucune tâche pour l’instant : crée un projet puis ta première tâche.'
+      : teamOpen === 0 ? 'Toutes les tâches de l’équipe sont terminées. Bravo !'
+      : `Rien d’urgent pour toi. L’équipe a ${teamOpen} tâche${teamOpen > 1 ? 's' : ''} en cours.`
     : `${d.focus.length} tâche${d.focus.length > 1 ? 's' : ''} à traiter${myLate ? `, dont ${myLate} en retard` : ''}.`
 
   return (
     <div className="max-w-6xl">
       <PageHeader eyebrow={dateLabel} title={`Bonjour ${profile?.first_name ?? ''}`} subtitle={summary} />
+
+      {info.role === 'admin' && backups.data && backupIsStale(backups.data) && (
+        <Link to="/equipe" role="alert" className="mb-4 block rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 hover:bg-amber-100 dark:bg-amber-500/10 dark:text-amber-200">
+          Aucune sauvegarde récente de l’espace. <span className="font-medium underline">Ouvre « Équipe » pour en faire une.</span>
+        </Link>
+      )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="En retard" value={d.late.length} tone={d.late.length ? 'red' : 'green'} icon={<AlertTriangle size={14} />} hint={d.late.length ? `${d.late.length - d.lateOthers.length} à toi · ${d.lateOthers.length} équipe` : 'Rien en retard'} />

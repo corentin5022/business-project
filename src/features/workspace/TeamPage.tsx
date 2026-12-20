@@ -19,6 +19,17 @@ export default function TeamPage({ info }: { info: NonNullable<WorkspaceInfo> })
   const backups = useQuery({ queryKey: ['backups', info.workspace.id], queryFn: () => listBackups(info.workspace.id), enabled: isAdmin, retry: false })
   const [saving, setSaving] = useState(false)
   const [backupError, setBackupError] = useState<string | null>(null)
+  const [code, setCode] = useState<string | null>(null)
+  const [codeError, setCodeError] = useState<string | null>(null)
+
+  async function newCode() {
+    if (!window.confirm('Changer le code d’invitation ? L’ancien code ne fonctionnera plus. Les personnes déjà dans l’équipe ne sont pas touchées.')) return
+    setCodeError(null)
+    const { data, error } = await supabase.rpc('regenerate_invite_code', { ws: info.workspace.id })
+    if (error) return setCodeError(error.message)
+    setCode(data as string)
+    await qc.invalidateQueries({ queryKey: ['workspace'] })
+  }
 
   async function setRole(userId: string, role: 'admin' | 'member') {
     setRoleError(null); setBusyId(userId)
@@ -52,7 +63,7 @@ export default function TeamPage({ info }: { info: NonNullable<WorkspaceInfo> })
   const pct = q?.limit ? Math.min(100, Math.round((q.used / q.limit) * 100)) : null
 
   async function copy() {
-    await navigator.clipboard.writeText(info.workspace.invite_code)
+    await navigator.clipboard.writeText(code ?? info.workspace.invite_code)
     setCopied(true)
     setTimeout(() => setCopied(false), 1500)
   }
@@ -68,12 +79,15 @@ export default function TeamPage({ info }: { info: NonNullable<WorkspaceInfo> })
         </p>
         <div className="mt-3 flex items-center gap-3">
           <code data-testid="invite-code" className="rounded-lg bg-slate-100 px-4 py-2 text-lg tracking-widest dark:bg-slate-900">
-            {info.workspace.invite_code}
+            {code ?? info.workspace.invite_code}
           </code>
           <button onClick={copy} className="rounded-lg bg-indigo-600 px-3 py-2 text-sm text-white hover:bg-indigo-500">
             {copied ? 'Copié ✓' : 'Copier'}
           </button>
+          {isAdmin && <button onClick={newCode} className={ghostBtn}>Changer le code</button>}
         </div>
+        {codeError && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{codeError}</p>}
+        {isAdmin && <p className="mt-3 text-xs text-slate-400">Quand toute l’équipe est entrée, change le code : plus personne ne pourra rejoindre avec l’ancien.</p>}
       </section>
 
       <section className="mt-6 rounded-2xl bg-white p-5 shadow dark:bg-slate-800">
