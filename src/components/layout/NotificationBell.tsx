@@ -4,6 +4,7 @@ import { markAllRead, markRead, useNotifications } from '../../hooks/useNotifica
 import { useAuth } from '../../features/auth/AuthProvider'
 import { timeAgo } from '../../lib/dates'
 import { useQueryClient } from '@tanstack/react-query'
+import { Bell } from 'lucide-react'
 
 export default function NotificationBell() {
   const { session } = useAuth()
@@ -17,17 +18,17 @@ export default function NotificationBell() {
   return (
     <div className="relative">
       <button onClick={() => setOpen(!open)} aria-label={`Notifications (${unread} non lues)`}
-        className="relative rounded-lg px-2 py-1 text-lg hover:bg-slate-100 dark:hover:bg-slate-800">
-        🔔
+        className="relative flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white">
+        <Bell size={18} />
         {unread > 0 && (
-          <span data-testid="unread-count" className="absolute -right-1 -top-1 min-w-5 rounded-full bg-red-600 px-1 text-center text-xs font-semibold text-white">
+          <span data-testid="unread-count" className="absolute -right-1 -top-1 min-w-4 rounded-full bg-red-600 px-1 text-center text-[10px] font-bold leading-4 text-white">
             {unread > 99 ? '99+' : unread}
           </span>
         )}
       </button>
       {open && (
         <div role="dialog" aria-label="Centre de notifications"
-          className="absolute left-0 top-10 z-40 w-96 max-w-[90vw] rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-800">
+          className="absolute right-0 top-10 z-50 w-96 max-w-[92vw] rounded-2xl border border-slate-200 bg-white shadow-[var(--shadow-pop)] md:left-0 md:right-auto dark:border-slate-700 dark:bg-slate-800">
           <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-700">
             <h2 className="font-medium">Notifications</h2>
             <button className="text-sm text-indigo-600 hover:underline dark:text-indigo-400"

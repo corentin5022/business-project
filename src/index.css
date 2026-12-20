@@ -1,7 +1,59 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
 
 /* Mode sombre piloté par la classe "dark" sur <html> (et non par le système) */
 @custom-variant dark (&:where(.dark, .dark *));
+
+/* =====================================================================
+   Système graphique « Business Project »
+   - Une seule couleur de marque (iris), le reste est neutre.
+   - La couleur est réservée au SENS : statut, priorité, retard, projet.
+   - On remappe les échelles slate/indigo de Tailwind : tout l'appli suit.
+   ===================================================================== */
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --color-slate-50: #f6f7f9;
+  --color-slate-100: #eef0f4;
+  --color-slate-200: #e1e4ea;
+  --color-slate-300: #cbd0da;
+  --color-slate-400: #98a0b0;
+  --color-slate-500: #697184;
+  --color-slate-600: #4d5466;
+  --color-slate-700: #353b4b;
+  --color-slate-800: #1c2029;
+  --color-slate-900: #12141a;
+  --color-slate-950: #0b0c10;
+
+  --color-indigo-50: #f2f0ff;
+  --color-indigo-100: #e7e4ff;
+  --color-indigo-200: #d0cbff;
+  --color-indigo-300: #b2aaff;
+  --color-indigo-400: #9181fb;
+  --color-indigo-500: #7660f4;
+  --color-indigo-600: #5a43e8;
+  --color-indigo-700: #4a36c9;
+  --color-indigo-800: #3b2ca0;
+  --color-indigo-900: #2f257c;
+  --color-indigo-950: #1c1650;
+
+  --shadow-card: 0 1px 2px rgb(16 24 40 / .04), 0 1px 1px rgb(16 24 40 / .03);
+  --shadow-pop: 0 12px 32px -8px rgb(16 24 40 / .22), 0 2px 6px rgb(16 24 40 / .08);
+}
+
+html { font-feature-settings: "cv11", "ss03"; -webkit-font-smoothing: antialiased; }
+body { letter-spacing: -0.005em; }
+h1, h2, h3 { letter-spacing: -0.02em; }
+.tnum { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--color-indigo-500); outline-offset: 2px; }
+
+/* Barres du bas sur téléphone */
+:root { --bottom-bar: calc(3.5rem + env(safe-area-inset-bottom)); }
+@media (min-width: 768px) { :root { --bottom-bar: 0px; } }
+
+/* Cartes : bord fin + ombre très douce (plus net que l'ombre seule) */
+.card { background: #fff; border: 1px solid var(--color-slate-200); border-radius: 1rem; box-shadow: var(--shadow-card); }
+.dark .card { background: var(--color-slate-800); border-color: rgb(255 255 255 / .07); box-shadow: none; }
 
 /* ---- Gantt (frappe-gantt) ---- */
 @import "frappe-gantt";

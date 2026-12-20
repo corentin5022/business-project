@@ -41,3 +41,29 @@ export function timeAgo(iso: string): string {
   if (abs < 86400) return rtf.format(Math.round(diff / 3600), 'hour')
   return rtf.format(Math.round(diff / 86400), 'day')
 }
+
+const dkey = (d: Date | string | number) => new Date(d).toLocaleDateString('sv-SE', { timeZone: TZ })
+const hour = (iso: string) => new Intl.DateTimeFormat('fr-FR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
+
+// Échéance courte et humaine : « Auj. 10:31 », « Demain », « Lun. 22 déc. », « 3 janv. 2027 »
+export function formatDue(iso: string | null): string {
+  if (!iso) return 'Sans date'
+  const now = Date.now()
+  const k = dkey(iso), today = dkey(now)
+  if (k === today) return `Auj. ${hour(iso)}`
+  if (k === dkey(now + 864e5)) return `Demain ${hour(iso)}`
+  if (k === dkey(now - 864e5)) return `Hier ${hour(iso)}`
+  const d = new Date(iso)
+  const diff = (d.getTime() - now) / 864e5
+  if (diff > 0 && diff < 7)
+    return new Intl.DateTimeFormat('fr-FR', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' }).format(d)
+  const sameYear = new Date(now).getFullYear() === d.getFullYear()
+  return new Intl.DateTimeFormat('fr-FR', { timeZone: TZ, day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) }).format(d)
+}
+
+// Combien de jours entiers entre aujourd'hui et la date (négatif = passé)
+export function daysFromToday(iso: string | null): number | null {
+  if (!iso) return null
+  const a = new Date(dkey(iso) + 'T12:00:00').getTime(), b = new Date(dkey(Date.now()) + 'T12:00:00').getTime()
+  return Math.round((a - b) / 864e5)
+}

@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
+import { ArrowDown, ArrowUp } from 'lucide-react'
 import type { Profile, Status, Task } from '../../lib/types'
 import { PRIORITY_RANK, STATUSES, STATUS_LABELS } from '../../lib/labels'
-import { formatDateTime, isOverdue } from '../../lib/dates'
+import { isOverdue } from '../../lib/dates'
 import { inputCls } from '../../lib/ui'
-import { PriorityBadge } from './TaskCard'
+import { AvatarStack, DueChip, PriorityFlag, StatusPill } from '../../components/ui'
 
 type SortKey = 'title' | 'due_at' | 'priority' | 'status'
 
@@ -29,15 +30,15 @@ export default function TaskListView({ tasks, people, onOpen }: {
   }, [tasks, sort, asc, status, assignee])
 
   const head = (key: SortKey, label: string) => (
-    <th className="cursor-pointer px-3 py-2 text-left font-medium"
+    <th className="cursor-pointer select-none px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide"
       onClick={() => { if (sort === key) setAsc(!asc); else { setSort(key); setAsc(true) } }}>
-      {label} {sort === key ? (asc ? '↑' : '↓') : ''}
+      <span className="inline-flex items-center gap-1">{label}{sort === key && (asc ? <ArrowUp size={12} /> : <ArrowDown size={12} />)}</span>
     </th>
   )
 
   return (
     <div>
-      <div className="mb-3 flex gap-3">
+      <div className="mb-3 flex flex-wrap gap-2">
         <select className={inputCls + ' max-w-48'} value={status} onChange={(e) => setStatus(e.target.value as Status | '')} aria-label="Filtrer par statut">
           <option value="">Tous les statuts</option>
           {STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
@@ -47,25 +48,24 @@ export default function TaskListView({ tasks, people, onOpen }: {
           {[...people.values()].map((p) => <option key={p.id} value={p.id}>{p.first_name} {p.last_name}</option>)}
         </select>
       </div>
-      <div className="overflow-x-auto rounded-xl bg-white shadow-sm dark:bg-slate-800">
+      <div className="card overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="border-b border-slate-200 text-slate-500 dark:border-slate-700">
+          <thead className="border-b border-slate-200 text-slate-500 dark:border-white/10">
             <tr>{head('title', 'Tâche')}{head('status', 'Statut')}{head('priority', 'Priorité')}{head('due_at', 'Échéance')}
-              <th className="px-3 py-2 text-left font-medium">Responsables</th></tr>
+              <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide">Responsables</th></tr>
           </thead>
           <tbody>
             {rows.map((t) => (
               <tr key={t.id} onClick={() => onOpen(t.id)} data-overdue={isOverdue(t)}
-                className={'cursor-pointer border-b border-slate-100 last:border-0 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-700/40 ' +
-                  (isOverdue(t) ? 'text-red-600 dark:text-red-400' : '')}>
-                <td className="px-3 py-2 font-medium">{t.title}</td>
-                <td className="px-3 py-2">{STATUS_LABELS[t.status]}</td>
-                <td className="px-3 py-2"><PriorityBadge priority={t.priority} /></td>
-                <td className="px-3 py-2">{isOverdue(t) && '⚠ '}{formatDateTime(t.due_at)}</td>
-                <td className="px-3 py-2">{t.task_assignees.map((a) => people.get(a.user_id)?.first_name).filter(Boolean).join(', ') || '—'}</td>
+                className="cursor-pointer border-b border-slate-100 last:border-0 hover:bg-slate-50 dark:border-white/5 dark:hover:bg-white/5">
+                <td className={'px-4 py-2.5 font-medium ' + (t.status === 'done' ? 'text-slate-400 line-through' : '')}>{t.title}</td>
+                <td className="px-4 py-2.5"><StatusPill status={t.status} /></td>
+                <td className="px-4 py-2.5"><PriorityFlag priority={t.priority} label /></td>
+                <td className="px-4 py-2.5"><DueChip task={t} /></td>
+                <td className="px-4 py-2.5"><AvatarStack ids={t.task_assignees.map((a) => a.user_id)} people={people} size={24} /></td>
               </tr>
             ))}
-            {rows.length === 0 && <tr><td colSpan={5} className="px-3 py-6 text-center text-slate-400">Aucune tâche.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-400">Aucune tâche.</td></tr>}
           </tbody>
         </table>
       </div>

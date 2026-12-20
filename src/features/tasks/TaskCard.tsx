@@ -1,18 +1,14 @@
+import { Lock, ListChecks } from 'lucide-react'
 import type { Profile, Task } from '../../lib/types'
-import { PRIORITY_LABELS } from '../../lib/labels'
-import { formatDateTime, isOverdue } from '../../lib/dates'
-import Avatar from '../../components/layout/Avatar'
+import { isOverdue } from '../../lib/dates'
+import { AvatarStack, DueChip, PriorityFlag } from '../../components/ui'
 
-const prioColor: Record<string, string> = {
-  low: 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300',
-  medium: 'bg-sky-100 text-sky-700 dark:bg-sky-900 dark:text-sky-200',
-  high: 'bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-200',
-  urgent: 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-200',
-}
-
+// Gardé pour les autres écrans qui affichaient l'ancien badge de priorité.
 export function PriorityBadge({ priority }: { priority: Task['priority'] }) {
-  return <span className={'rounded-full px-2 py-0.5 text-xs ' + prioColor[priority]}>{PRIORITY_LABELS[priority]}</span>
+  return <PriorityFlag priority={priority} label />
 }
+
+const accent: Record<Task['priority'], string> = { low: '', medium: '', high: 'before:bg-amber-400', urgent: 'before:bg-red-500' }
 
 export default function TaskCard({ task, people, blocked, onOpen }: {
   task: Task
@@ -22,24 +18,27 @@ export default function TaskCard({ task, people, blocked, onOpen }: {
 }) {
   const overdue = isOverdue(task)
   const done = task.subtasks.filter((s) => s.done).length
+  const total = task.subtasks.length
   return (
     <div draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', task.id)} onClick={onOpen}
       data-overdue={overdue}
-      className={'cursor-pointer rounded-xl border bg-white p-3 text-sm shadow-sm hover:shadow dark:bg-slate-800 ' +
-        (overdue ? 'border-red-400 dark:border-red-500' : 'border-slate-200 dark:border-slate-700')}>
-      <p className="font-medium">{task.title}</p>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <PriorityBadge priority={task.priority} />
-        {blocked && <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs dark:bg-slate-600">🔒 Bloquée</span>}
-        {task.subtasks.length > 0 && <span className="text-xs text-slate-500">☑ {done}/{task.subtasks.length}</span>}
-      </div>
-      {task.due_at && (
-        <p className={'mt-2 text-xs ' + (overdue ? 'font-semibold text-red-600 dark:text-red-400' : 'text-slate-500 dark:text-slate-400')}>
-          {overdue ? '⚠ En retard · ' : '⏰ '}{formatDateTime(task.due_at)}
-        </p>
+      className={'card relative cursor-grab overflow-hidden p-3 text-sm transition hover:border-slate-300 hover:shadow-md active:cursor-grabbing dark:hover:border-white/20 ' +
+        'before:absolute before:inset-y-0 before:left-0 before:w-1 ' + accent[task.priority]}>
+      <p className={'font-medium leading-snug ' + (task.status === 'done' ? 'text-slate-400 line-through' : '')}>{task.title}</p>
+
+      {total > 0 && (
+        <div className="mt-2.5 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <ListChecks size={14} />
+          <div className="h-1 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${(done / total) * 100}%` }} /></div>
+          <span className="tnum">{done}/{total}</span>
+        </div>
       )}
-      <div className="mt-2 flex -space-x-2">
-        {task.task_assignees.map((a) => <Avatar key={a.user_id} profile={people.get(a.user_id)} size={24} />)}
+
+      <div className="mt-2.5 flex items-center gap-2">
+        <PriorityFlag priority={task.priority} />
+        <DueChip task={task} />
+        {blocked && <span title="Bloquée : un prérequis n'est pas terminé" className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-700 dark:text-slate-300"><Lock size={12} />Bloquée</span>}
+        <div className="ml-auto"><AvatarStack ids={task.task_assignees.map((a) => a.user_id)} people={people} size={22} /></div>
       </div>
     </div>
   )

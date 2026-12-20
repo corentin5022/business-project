@@ -3,12 +3,17 @@ import { useParams, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import type { Profile, Status, Task } from '../../lib/types'
-import { formatDate, formatDateTime, isOverdue } from '../../lib/dates'
+import { formatDate, isOverdue } from '../../lib/dates'
 import { frenchError } from '../../lib/errors'
 import { ghostBtn, primaryBtn } from '../../lib/ui'
-import { useDependencies, useProjectMembers, useProjects, useTasks } from '../../hooks/useProjects'
+import { useDependencies, useProjects, useTasks } from '../../hooks/useProjects'
 import { useMembers, type WorkspaceInfo } from '../../hooks/useData'
 import Avatar from '../../components/layout/Avatar'
+import { CalendarDays, CalendarRange, ChartGantt, Columns3, FileText, FolderOpen, LayoutDashboard, List, Palette, Pencil, Plus } from 'lucide-react'
+import { Empty, HealthBadge, ProgressBar, Section, Stat, StackedStatusBar, STATUS_STYLE } from '../../components/ui'
+import { projectStats } from '../../lib/health'
+import { STATUSES, STATUS_LABELS } from '../../lib/labels'
+import TaskRow from '../tasks/TaskRow'
 import KanbanBoard from '../tasks/KanbanBoard'
 import TaskListView from '../tasks/TaskListView'
 import TaskDialog from '../tasks/TaskDialog'
@@ -30,7 +35,6 @@ export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo>
   const { data: tasks = [] } = useTasks(projectId)
   const { data: deps = [] } = useDependencies()
   const { data: members } = useMembers(info.workspace.id)
-  const { data: involved = [] } = useProjectMembers(projectId ?? '')
   const { data: allNotes = [] } = useNotes(info.workspace.id)
   const [params, setParams] = useSearchParams()
   const [tab, setTab] = useState<Tab>(params.get('onglet') === 'fichiers' ? 'files' : params.get('onglet') === 'notes' ? 'notes' : params.get('onglet') === 'canva' ? 'canva' : 'overview')
@@ -52,71 +56,113 @@ export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo>
     return null
   }
 
-  const tabBtn = (t: Tab, label: string) => (
-    <button onClick={() => setTab(t)} aria-pressed={tab === t}
-      className={'shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm ' + (tab === t ? 'bg-indigo-600 text-white' : 'hover:bg-slate-200 dark:hover:bg-slate-700')}>{label}</button>
+  const tabBtn = (id: Tab, label: string, Icon: typeof LayoutDashboard) => (
+    <button onClick={() => setTab(id)} aria-pressed={tab === id}
+      className={'relative flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-2.5 text-sm font-medium transition-colors after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full ' +
+        (tab === id ? 'text-indigo-700 after:bg-indigo-600 dark:text-indigo-200 dark:after:bg-indigo-400' : 'text-slate-500 after:bg-transparent hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100')}>
+      <Icon size={16} />{label}
+    </button>
   )
 
-  const upcoming = tasks.filter((t) => t.due_at && t.status !== 'done').slice(0, 6)
-  const overdue = tasks.filter(isOverdue)
-  const done = tasks.filter((t) => t.status === 'done').length
+  const stats = projectStats(project, tasks)
+  const upcoming = tasks.filter((t) => t.due_at && t.status !== 'done').sort((a, b) => new Date(a.due_at!).getTime() - new Date(b.due_at!).getTime()).slice(0, 6)
+  const load = [...people.values()].map((p) => {
+    const mine = tasks.filter((t) => t.status !== 'done' && t.task_assignees.some((a) => a.user_id === p.id))
+    return { p, open: mine.length, late: mine.filter(isOverdue).length }
+  }).filter((x) => x.open > 0).sort((a, b) => b.open - a.open)
+  const maxLoad = Math.max(1, ...load.map((x) => x.open))
+  const unassigned = tasks.filter((t) => t.status !== 'done' && t.task_assignees.length === 0).length
+  const rendu = stats.daysLeft === null ? null : stats.daysLeft < 0 ? 'Rendu dépassé' : stats.daysLeft === 0 ? "Rendu aujourd'hui" : `Rendu dans ${stats.daysLeft} j`
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="h-4 w-4 rounded-full" style={{ background: project.color }} />
-        <h1 className="text-2xl font-semibold">{project.name}</h1>
-        <span className="text-sm text-slate-500">{formatDate(project.start_date)} → {formatDate(project.end_date)}</span>
+    <div className="mx-auto max-w-6xl">
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
+        <span className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-bold text-white shadow-sm" style={{ background: project.color }}>{project.name.replace(/^\[[^\]]*\]\s*/, '').charAt(0).toUpperCase()}</span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="text-2xl font-bold leading-tight md:text-[1.75rem]">{project.name}</h1>
+            <HealthBadge health={stats.health} reason={stats.reason} />
+          </div>
+          <p className="tnum mt-1 flex flex-wrap items-center gap-x-3 text-sm text-slate-500 dark:text-slate-400">
+            <span className="inline-flex items-center gap-1"><CalendarRange size={14} />{formatDate(project.start_date)} → {formatDate(project.end_date)}</span>
+            {rendu && <span className={'font-medium ' + (stats.daysLeft! < 0 ? 'text-red-600 dark:text-red-400' : '')}>{rendu}</span>}
+          </p>
+        </div>
         <div className="ml-auto flex gap-2">
-          <button className={ghostBtn} onClick={() => setEditing(true)}>Modifier</button>
-          <button className={primaryBtn} onClick={() => setDialog({ taskId: null })}>+ Tâche</button>
+          <button className={ghostBtn} onClick={() => setEditing(true)}><Pencil size={15} />Modifier</button>
+          <button className={primaryBtn} onClick={() => setDialog({ taskId: null })}><Plus size={16} />Tâche</button>
         </div>
       </div>
-      <div className="mt-4 flex gap-1 overflow-x-auto pb-1">{tabBtn('overview', "Vue d'ensemble")}{tabBtn('kanban', 'Kanban')}{tabBtn('list', 'Liste')}{tabBtn('calendar', 'Calendrier')}{tabBtn('gantt', 'Gantt')}{tabBtn('files', 'Fichiers')}{tabBtn('notes', 'Notes')}{tabBtn('canva', 'Canva')}</div>
+      <div className="-mx-4 mt-5 flex overflow-x-auto border-b border-slate-200 px-4 md:mx-0 md:px-0 dark:border-white/10">
+        {tabBtn('overview', "Vue d'ensemble", LayoutDashboard)}{tabBtn('kanban', 'Kanban', Columns3)}{tabBtn('list', 'Liste', List)}{tabBtn('calendar', 'Calendrier', CalendarDays)}{tabBtn('gantt', 'Gantt', ChartGantt)}{tabBtn('files', 'Fichiers', FolderOpen)}{tabBtn('notes', 'Notes', FileText)}{tabBtn('canva', 'Canva', Palette)}
+      </div>
 
-      <div className="mt-5">
+      <div className="mt-6">
         {tab === 'overview' && (
-          <div className="grid max-w-4xl gap-4 md:grid-cols-2">
-            <section className="rounded-2xl bg-white p-5 shadow-sm dark:bg-slate-800 md:col-span-2">
-              <p className="whitespace-pre-wrap text-slate-600 dark:text-slate-300">{project.description || 'Pas de description.'}</p>
-              <p className="mt-3 text-sm">Avancement : <b>{done}/{tasks.length}</b> tâches faites
-                {overdue.length > 0 && <span className="ml-3 font-semibold text-red-600 dark:text-red-400">⚠ {overdue.length} en retard</span>}</p>
-              {project.end_date && <p className="mt-1 text-sm">Rendu final : <b>{formatDate(project.end_date)}</b></p>}
-            </section>
-            <section className="rounded-2xl bg-white p-5 shadow-sm dark:bg-slate-800">
-              <h2 className="mb-2 font-medium">Prochaines deadlines</h2>
-              {upcoming.length === 0 && <p className="text-sm text-slate-400">Aucune deadline.</p>}
-              <ul className="flex flex-col gap-1 text-sm">
-                {upcoming.map((t) => (
-                  <li key={t.id}><button className={'text-left hover:underline ' + (isOverdue(t) ? 'text-red-600 dark:text-red-400' : '')}
-                    onClick={() => setDialog({ taskId: t.id })}>{isOverdue(t) && '⚠ '}{t.title} · {formatDateTime(t.due_at)}</button></li>
-                ))}
-              </ul>
-            </section>
-            <section className="rounded-2xl bg-white p-5 shadow-sm dark:bg-slate-800">
-              <h2 className="mb-2 font-medium">Membres impliqués</h2>
-              {involved.length === 0 && <p className="text-sm text-slate-400">Personne pour l'instant.</p>}
-              <ul className="flex flex-col gap-2 text-sm">
-                {involved.map((p) => <li key={p.id} className="flex items-center gap-2"><Avatar profile={p} size={24} />{p.first_name} {p.last_name}</li>)}
-              </ul>
-            </section>
+          <div className="flex flex-col gap-5">
+            {project.description && <p className="max-w-3xl whitespace-pre-wrap text-slate-600 dark:text-slate-300">{project.description}</p>}
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <Stat label="Avancement" value={<>{stats.pct}<span className="text-lg font-semibold text-slate-400"> %</span></>} tone="brand" hint={`${stats.done} / ${stats.total} tâches faites`} />
+              <Stat label="En cours" value={stats.byStatus.in_progress + stats.byStatus.in_review} hint={`${stats.byStatus.todo} à faire`} />
+              <Stat label="En retard" value={stats.overdue} tone={stats.overdue ? 'red' : 'green'} hint={stats.overdue ? 'à rattraper en priorité' : 'tout est dans les temps'} />
+              <Stat label="Échéances sous 3 j" value={stats.dueSoon} tone={stats.dueSoon ? 'amber' : undefined} hint={unassigned ? `${unassigned} tâche(s) sans responsable` : 'toutes assignées'} />
+            </div>
+            <div className="grid gap-5 lg:grid-cols-5">
+              <section className="card min-w-0 p-5 lg:col-span-3">
+                <h2 className="text-sm font-semibold">Où en est le projet ?</h2>
+                <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{stats.reason}.</p>
+                <div className="mt-4"><StackedStatusBar byStatus={stats.byStatus} total={stats.total} /></div>
+                <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+                  {STATUSES.map((s) => (
+                    <li key={s} className="flex items-center gap-1.5"><span className={'h-2 w-2 rounded-full ' + STATUS_STYLE[s].dot} />{STATUS_LABELS[s]}<b className="tnum">{stats.byStatus[s]}</b></li>
+                  ))}
+                </ul>
+                {stats.elapsed !== null && (
+                  <div className="mt-6 grid gap-3 text-xs text-slate-500 dark:text-slate-400">
+                    <div><div className="mb-1 flex justify-between"><span>Temps écoulé</span><b className="tnum text-slate-700 dark:text-slate-200">{Math.round(stats.elapsed * 100)} %</b></div><ProgressBar pct={Math.round(stats.elapsed * 100)} color="var(--color-slate-400)" /></div>
+                    <div><div className="mb-1 flex justify-between"><span>Travail terminé</span><b className="tnum text-slate-700 dark:text-slate-200">{stats.pct} %</b></div><ProgressBar pct={stats.pct} color={project.color} /></div>
+                    <p>Si le travail terminé est très en dessous du temps écoulé, le projet passe « à risque ».</p>
+                  </div>
+                )}
+              </section>
+              <section className="card min-w-0 p-5 lg:col-span-2">
+                <h2 className="text-sm font-semibold">Charge de travail</h2>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Tâches ouvertes par personne : pour équilibrer l'équipe.</p>
+                <ul className="mt-4 flex flex-col gap-3">
+                  {load.map(({ p, open, late }) => (
+                    <li key={p.id} className="flex items-center gap-3 text-sm">
+                      <Avatar profile={p} size={28} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between"><span className="truncate font-medium">{p.first_name}</span>
+                          <span className="tnum text-xs text-slate-500">{open} ouverte{open > 1 ? 's' : ''}{late > 0 && <b className="ml-1.5 text-red-600 dark:text-red-400">· {late} en retard</b>}</span></div>
+                        <div className="mt-1"><ProgressBar pct={Math.round((open / maxLoad) * 100)} color={late ? '#ef4444' : project.color} h={5} /></div>
+                      </div>
+                    </li>
+                  ))}
+                  {load.length === 0 && <li className="text-sm text-slate-400">Personne n'a de tâche ouverte{unassigned ? ' (certaines n’ont pas de responsable).' : '.'}</li>}
+                </ul>
+              </section>
+            </div>
+            <Section title="Prochaines échéances" count={upcoming.length}>
+              {upcoming.length ? upcoming.map((t) => <TaskRow key={t.id} task={t} people={people} deps={deps} allTasks={tasks} showProject={false} onOpen={() => setDialog({ taskId: t.id })} />) : <Empty>Aucune échéance à venir.</Empty>}
+            </Section>
           </div>
         )}
         {tab === 'kanban' && <KanbanBoard tasks={tasks} allTasks={tasks} deps={deps} people={people} onOpen={(id) => setDialog({ taskId: id })} onMove={move} />}
         {tab === 'calendar' && <CalendarView tasks={tasks} projects={projects ?? []} onOpen={(t) => setDialog({ taskId: t.id })} />}
         {tab === 'gantt' && <GanttPanel projects={[project]} tasks={tasks} deps={deps} people={people} onOpenTask={(t) => setDialog({ taskId: t.id })} />}
         {tab === 'canva' && (
-          <div className="max-w-4xl rounded-2xl bg-white p-5 shadow-sm dark:bg-slate-800">
+          <div className="card max-w-4xl p-5">
             <CanvaPanel workspaceId={info.workspace.id} projectId={project.id} tasks={tasks} isAdmin={info.role === 'admin'} />
           </div>
         )}
         {tab === 'notes' && (
-          <div className="max-w-3xl rounded-2xl bg-white p-5 shadow-sm dark:bg-slate-800">
+          <div className="card max-w-3xl p-5">
             <NotesList workspaceId={info.workspace.id} projectId={project.id} notes={allNotes.filter((n) => n.project_id === project.id)} people={people} />
           </div>
         )}
         {tab === 'files' && (
-          <div className="max-w-3xl rounded-2xl bg-white p-5 shadow-sm dark:bg-slate-800">
+          <div className="card max-w-3xl p-5">
             <FilesPanel workspaceId={info.workspace.id} projectId={project.id} people={people} isAdmin={info.role === 'admin'} />
           </div>
         )}
