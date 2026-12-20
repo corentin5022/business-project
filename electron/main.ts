@@ -4,6 +4,9 @@ import { startAutoUpdate } from './updater'
 
 // Adresse du serveur de développement (npm run electron:dev) ; sinon on charge l'appli compilée.
 const DEV_URL = process.env.ELECTRON_DEV_URL
+// L'appli de bureau affiche le site en ligne : toute nouveauté (comme « Mot de passe oublié ») arrive
+// sans réinstaller. Si le site est injoignable, on retombe sur la version intégrée à l'installateur.
+const SITE_URL = 'https://business-project-two-pi.vercel.app'
 const SMOKE = process.env.ELECTRON_SMOKE === '1' // test automatique : charge la page, affiche un rapport, quitte
 
 let win: BrowserWindow | null = null
@@ -49,8 +52,22 @@ function createWindow() {
   })
   Menu.setApplicationMenu(null)
 
+  const loadLocal = () => win?.loadFile(path.join(app.getAppPath(), 'dist', 'index.html'))
   if (DEV_URL) win.loadURL(DEV_URL)
-  else win.loadFile(path.join(app.getAppPath(), 'dist', 'index.html'))
+  else {
+    win.webContents.on('did-fail-load', (_e, code, _desc, url, isMainFrame) => {
+      // -3 = chargement annulé (normal lors d'une redirection) ; sinon réseau coupé, site en panne…
+      if (isMainFrame && code !== -3 && url.startsWith(SITE_URL)) loadLocal()
+    })
+    win.loadURL(SITE_URL).catch(() => {})
+  }
+
+  // On ne quitte jamais le site de l'appli dans la fenêtre : le reste s'ouvre dans le navigateur.
+  win.webContents.on('will-navigate', (e, url) => {
+    if (url.startsWith(SITE_URL) || url.startsWith('file:') || (DEV_URL && url.startsWith(DEV_URL))) return
+    e.preventDefault()
+    if (/^https?:/.test(url)) shell.openExternal(url)
+  })
 
   // Les liens externes (Google Drive, Canva…) s'ouvrent dans le navigateur, pas dans l'appli.
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -71,7 +88,7 @@ function createWindow() {
     win.webContents.on('did-finish-load', async () => {
       await new Promise((r) => setTimeout(r, 1500))
       const report = await win!.webContents.executeJavaScript(
-        `JSON.stringify({ title: document.title, desktopBridge: typeof window.desktop, isDesktop: window.desktop && window.desktop.isDesktop, notification: typeof Notification, permission: Notification.permission, root: document.getElementById('root').children.length > 0 })`,
+        `JSON.stringify({ href: location.protocol + "//" + location.host, title: document.title, desktopBridge: typeof window.desktop, isDesktop: window.desktop && window.desktop.isDesktop, notification: typeof Notification, permission: Notification.permission, root: document.getElementById('root').children.length > 0 })`,
       )
       console.log('SMOKE_REPORT ' + report)
       quitting = true
