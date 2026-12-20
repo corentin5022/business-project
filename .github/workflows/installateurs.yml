@@ -19,10 +19,14 @@ jobs:
         include:
           - os: windows-latest
             script: dist:win
-            files: release/*.exe
+            files: |
+              release/*.exe
+              release/*.blockmap
+              release/latest.yml
           - os: macos-latest
             script: dist:mac
-            files: release/*.dmg
+            files: |
+              release/*.dmg
     runs-on: ${{ matrix.os }}
     env:
       # Valeurs PUBLIQUES (déjà visibles dans l'appli) : ce ne sont pas des secrets.

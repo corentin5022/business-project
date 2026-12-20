@@ -1,5 +1,6 @@
 import { app, BrowserWindow, Menu, Tray, ipcMain, nativeImage, shell } from 'electron'
 import path from 'node:path'
+import { startAutoUpdate } from './updater'
 
 // Adresse du serveur de développement (npm run electron:dev) ; sinon on charge l'appli compilée.
 const DEV_URL = process.env.ELECTRON_DEV_URL
@@ -96,7 +97,7 @@ function createTray() {
 app.whenReady().then(() => {
   ipcMain.on('focus-window', showWindow)
   createWindow()
-  if (!SMOKE) createTray()
+  if (!SMOKE) { createTray(); startAutoUpdate() }
 })
 
 app.on('before-quit', () => { quitting = true })
