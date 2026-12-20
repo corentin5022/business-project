@@ -3,11 +3,12 @@ import type { Profile } from '../../lib/types'
 import { inputCls, ghostBtn, primaryBtn } from '../../lib/ui'
 
 // Zone de saisie : Entrée envoie, Maj+Entrée = retour à la ligne, @ ouvre la liste des membres.
-export default function Composer({ people, placeholder, onSend, initial = '', submitLabel = 'Envoyer', onCancel, attachments }: {
+export default function Composer({ people, placeholder, onSend, initial = '', submitLabel = 'Envoyer', onCancel, attachments, onPoll }: {
   people: Map<string, Profile>
   placeholder: string
   onSend: (body: string, files: File[]) => Promise<void>
   attachments?: boolean
+  onPoll?: () => void
   initial?: string
   submitLabel?: string
   onCancel?: () => void
@@ -25,10 +26,13 @@ export default function Composer({ people, placeholder, onSend, initial = '', su
     const m = /(?:^|\s)@([\p{L}-]*)$/u.exec(text.slice(0, pos))
     return m ? m[1].toLowerCase() : null
   }, [text, pos])
-  const suggestions = useMemo(
-    () => query === null ? [] : [...people.values()].filter((p) => p.first_name && p.first_name.toLowerCase().startsWith(query)).slice(0, 5),
-    [query, people],
-  )
+  const suggestions = useMemo(() => {
+    if (query === null) return []
+    const list = [...people.values()].filter((p) => p.first_name && p.first_name.toLowerCase().startsWith(query)).slice(0, 5)
+    // @tous prévient toute l'équipe
+    if ('tous'.startsWith(query)) list.unshift({ id: '__tous', email: null, first_name: 'tous', last_name: '(toute l’équipe)', avatar_url: null })
+    return list.slice(0, 6)
+  }, [query, people])
 
   function insert(p: Profile) {
     const before = text.slice(0, pos).replace(/@[\p{L}-]*$/u, `@${p.first_name} `)
@@ -93,6 +97,7 @@ export default function Composer({ people, placeholder, onSend, initial = '', su
               <button type="button" className={ghostBtn + ' !px-3 !py-1.5'} onClick={() => picker.current?.click()} aria-label="Joindre un fichier" title="Joindre un fichier">📎</button>
             </>
           )}
+          {onPoll && <button type="button" className={ghostBtn + ' !px-3 !py-1.5'} onClick={onPoll} aria-label="Créer un sondage" title="Créer un sondage">📊</button>}
           {onCancel && <button type="button" className={ghostBtn} onClick={onCancel}>Annuler</button>}
           <button type="button" className={primaryBtn + ' !px-3 !py-1.5 text-sm'} disabled={busy || (!text.trim() && files.length === 0)} onClick={submit}>{busy && files.length > 0 ? 'Envoi…' : submitLabel}</button>
         </div>

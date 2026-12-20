@@ -18,6 +18,8 @@ import { Logo, Ring } from '../ui'
 import InstallBanner from '../InstallBanner'
 import WelcomeTour from '../../features/workspace/WelcomeTour'
 import { projectStats } from '../../lib/health'
+import ShortcutsHelp from '../../features/workspace/ShortcutsHelp'
+import { goTarget, isTyping } from '../../lib/shortcuts'
 
 const navCls = ({ isActive }: { isActive: boolean }) =>
   'group relative flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors ' +
@@ -35,6 +37,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
   const { data: tasks = [] } = useTasks()
   const [creating, setCreating] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const location = useLocation()
   useEffect(() => { setMenuOpen(false) }, [location.pathname, location.search])
   useEffect(() => { window.scrollTo(0, 0) }, [location.pathname])
@@ -51,6 +54,23 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
+  // Raccourcis : « g » puis une lettre = aller à une page ; « ? » = la liste
+  useEffect(() => {
+    let armed = 0
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target) || document.querySelector('[role=dialog]')) return
+      if (e.key === '?') { e.preventDefault(); setShortcutsOpen(true); return }
+      if (armed && Date.now() - armed < 1500) {
+        armed = 0
+        const to = goTarget(e.key)
+        if (to) { e.preventDefault(); navigate(to) }
+        return
+      }
+      armed = e.key === 'g' ? Date.now() : 0
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [navigate])
   useRealtimeSync()
   useNotificationListener()
 
@@ -162,6 +182,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
       </nav>
 
       <WelcomeTour />
+      {shortcutsOpen && <ShortcutsHelp onClose={() => setShortcutsOpen(false)} />}
 
       {creating && (
         <ProjectFormModal workspaceId={info.workspace.id} onClose={() => setCreating(false)}

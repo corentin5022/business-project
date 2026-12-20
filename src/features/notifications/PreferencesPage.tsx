@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import { NOTIF_TYPES, defaultChannels, type Channels, type NotifType } from '../../lib/notificationTypes'
 import { usePreferences } from '../../hooks/useNotifications'
+import { useProfile } from '../../hooks/useData'
 import { askPermission, canNotify } from '../../lib/desktopNotify'
 import { useAuth } from '../auth/AuthProvider'
 import { ghostBtn } from '../../lib/ui'
@@ -21,6 +22,15 @@ export default function PreferencesPage() {
   const qc = useQueryClient()
   const { data: prefs } = usePreferences()
   const [taps, setTaps] = useState(0)
+  const { data: profile } = useProfile()
+  const [quietMsg, setQuietMsg] = useState<string | null>(null)
+  const quietOn = profile?.quiet_start != null && profile?.quiet_end != null
+  async function saveQuiet(start: number | null, end: number | null) {
+    setQuietMsg(null)
+    const { error } = await supabase.from('profiles').update({ quiet_start: start, quiet_end: end }).eq('id', uid)
+    setQuietMsg(error ? error.message : 'Enregistré ✓')
+    qc.invalidateQueries({ queryKey: ['profile', uid] })
+  }
   const [testMsg, setTestMsg] = useState<string | null>(null)
   const [perm, setPerm] = useState(canNotify() ? Notification.permission : 'denied')
 
@@ -72,6 +82,28 @@ export default function PreferencesPage() {
           <button className={ghostBtn} onClick={togglePush}>{pushOn ? 'Désactiver' : 'Activer'}</button>
         </div>
       )}
+
+      <div className="mt-4 rounded-xl bg-white p-3 text-sm shadow-sm dark:bg-slate-800">
+        <label className="flex items-center gap-2 font-medium">
+          <input type="checkbox" checked={quietOn} onChange={(e) => (e.target.checked ? saveQuiet(22, 7) : saveQuiet(null, null))} />
+          Heures calmes
+        </label>
+        <p className="mt-0.5 text-xs text-slate-400">Pas d’e-mail ni de notification sur téléphone pendant cette plage (heure de Paris). Ce que tu as manqué part dès qu’elle se termine, s’il y a moins de 24 h.</p>
+        {quietOn && (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <span>De</span>
+            <select aria-label="Début des heures calmes" className="rounded-lg border border-slate-300 bg-white px-2 py-1 dark:border-slate-600 dark:bg-slate-800" value={profile!.quiet_start!} onChange={(e) => saveQuiet(Number(e.target.value), profile!.quiet_end!)}>
+              {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{h} h</option>)}
+            </select>
+            <span>à</span>
+            <select aria-label="Fin des heures calmes" className="rounded-lg border border-slate-300 bg-white px-2 py-1 dark:border-slate-600 dark:bg-slate-800" value={profile!.quiet_end!} onChange={(e) => saveQuiet(profile!.quiet_start!, Number(e.target.value))}>
+              {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{h} h</option>)}
+            </select>
+            {profile!.quiet_start === profile!.quiet_end && <span className="text-xs text-amber-600">Début et fin identiques : aucune plage calme.</span>}
+          </div>
+        )}
+        {quietMsg && <p role="status" className="mt-1 text-xs text-slate-500">{quietMsg}</p>}
+      </div>
 
       <div className="mt-5 overflow-x-auto rounded-xl bg-white shadow-sm dark:bg-slate-800">
         <table className="w-full text-sm">

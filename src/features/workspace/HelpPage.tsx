@@ -38,19 +38,29 @@ export default function HelpPage({ info }: { info: NonNullable<WorkspaceInfo> })
           <p>Dans <strong>« Mon profil »</strong>, colle le lien de ton emploi du temps (NetYpareo). Il n'est visible que par toi : les autres ne voient pas tes cours.</p>
         </Item>
         <Item title="Le chat">
-          <p>Un canal général pour tout le monde, et un canal par projet. Écris <strong>@</strong> pour mentionner quelqu'un, il reçoit une notification. « Suivre ce canal » te prévient de chaque nouveau message.</p>
+          <p>Un canal général pour tout le monde, et un canal par projet. Écris <strong>@</strong> pour mentionner quelqu'un, il reçoit une notification ; <strong>@tous</strong> prévient toute l'équipe. « Suivre ce canal » te prévient de chaque nouveau message.</p>
+          <p>Le bouton <strong>📊</strong> à côté de « Envoyer » crée un <strong>sondage</strong> (une date de réunion, un choix à trancher) : chacun clique sur son choix, les résultats se mettent à jour en direct. Son auteur ou un administrateur peut le clore.</p>
         </Item>
         <Item title="Les fichiers">
           <p>Les fichiers sont rangés dans le Google Drive du groupe, avec un dossier par projet. Tu peux créer des dossiers, déplacer par glisser-déposer et chercher un fichier. Les grosses images sont compressées à l'envoi (case à cocher en haut de la page) ; « Optimiser le stockage » libère de la place.</p>
         </Item>
         <Item title="Les notes">
-          <p>Les notes se modifient à plusieurs en même temps, comme dans un document partagé.</p>
+          <p>Les notes se modifient à plusieurs en même temps, comme dans un document partagé. Après une réunion : sélectionne une phrase (ou place-toi sur la ligne) puis clique sur <strong>« ➕ Tâche »</strong> dans la barre du haut pour la transformer en tâche.</p>
         </Item>
         <Item title="Les notifications">
-          <p>La cloche regroupe tout. Dans <strong>« Notifications → Préférences »</strong>, choisis ce que tu reçois par e-mail et sur ton téléphone. Pour les notifications sur iPhone, ajoute d'abord l'appli à l'écran d'accueil.</p>
+          <p>La cloche regroupe tout. Dans <strong>« Notifications → Préférences »</strong>, choisis ce que tu reçois par e-mail et sur ton téléphone, et règle tes <strong>heures calmes</strong> (pas d'e-mail ni de notification téléphone la nuit). Pour les notifications sur iPhone, ajoute d'abord l'appli à l'écran d'accueil.</p>
         </Item>
         <Item title="Installer l'appli">
           <p>Sur ordinateur : télécharge l'appli Windows ou Mac depuis la bannière d'accueil. Sur téléphone : dans le navigateur, menu « Installer l'application » (ou « Sur l'écran d'accueil » sur iPhone).</p>
+        </Item>
+        <Item title="La charge de l'équipe">
+          <p>Sur la page <strong>Équipe</strong>, chaque personne a une barre : tâches ouvertes, à rendre cette semaine, en retard. C'est utile pour répartir le travail équitablement.</p>
+        </Item>
+        <Item title="Dupliquer un projet">
+          <p>Sur la page d'un projet, <strong>« Dupliquer »</strong> copie sa structure (tâches, sous-tâches, dépendances) vers un nouveau projet, sans les dates ni les responsables : pratique pour repartir d'une même trame.</p>
+        </Item>
+        <Item title="Raccourcis clavier">
+          <p>Tape <strong>g</strong> puis une lettre pour aller quelque part (par exemple <strong>g</strong> puis <strong>t</strong> = Mes tâches). Tape <strong>?</strong> pour voir la liste. Ça ne marche pas quand tu écris dans un champ.</p>
         </Item>
         <Item title="Retrouver quelque chose">
           <p>Le champ <strong>« Rechercher »</strong> en haut à gauche (raccourci Ctrl+K) cherche dans les tâches, messages, notes, fichiers et designs Canva.</p>

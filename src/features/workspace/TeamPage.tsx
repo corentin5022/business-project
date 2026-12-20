@@ -8,10 +8,13 @@ import { exportWorkspace, formatSize, getDriveQuota, type ExportResult } from '.
 import { ghostBtn, primaryBtn } from '../../lib/ui'
 import { useMembers, type WorkspaceInfo } from '../../hooks/useData'
 import Avatar from '../../components/layout/Avatar'
+import { useTasks } from '../../hooks/useProjects'
+import { teamWorkload } from '../../lib/workload'
 
 export default function TeamPage({ info }: { info: NonNullable<WorkspaceInfo> }) {
   const { data: members } = useMembers(info.workspace.id)
   const { session } = useAuth()
+  const { data: allTasks = [] } = useTasks()
   const qc = useQueryClient()
   const isAdmin = info.role === 'admin'
   const [roleError, setRoleError] = useState<string | null>(null)
@@ -104,6 +107,45 @@ export default function TeamPage({ info }: { info: NonNullable<WorkspaceInfo> })
         </div>
         {codeError && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{codeError}</p>}
         {isAdmin && <p className="mt-3 text-xs text-slate-400">Quand toute l’équipe est entrée, change le code : plus personne ne pourra rejoindre avec l’ancien.</p>}
+      </section>
+
+      <section className="mt-6 rounded-2xl bg-white p-5 shadow dark:bg-slate-800" aria-labelledby="charge-titre">
+        <h2 id="charge-titre" className="font-medium">Charge de l’équipe</h2>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Tâches ouvertes par personne, tous projets confondus : pour répartir équitablement.</p>
+        {(() => {
+          const ids = (members ?? []).map((m) => m.user_id)
+          const { rows, unassigned } = teamWorkload(allTasks, ids)
+          const max = Math.max(1, ...rows.map((r) => r.open))
+          const byId = new Map((members ?? []).map((m) => [m.user_id, m.profiles]))
+          return (
+            <>
+              <ul className="mt-4 flex flex-col gap-3">
+                {rows.map((r) => {
+                  const p = byId.get(r.userId)
+                  return (
+                    <li key={r.userId} className="flex items-center gap-3 text-sm">
+                      <Avatar profile={p ?? undefined} size={28} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center justify-between gap-x-3">
+                          <span className="truncate font-medium">{p ? p.first_name : 'Ancien membre'}</span>
+                          <span className="tnum text-xs text-slate-500">
+                            {r.open} ouverte{r.open > 1 ? 's' : ''}
+                            {r.week > 0 && <span className="ml-1.5 text-amber-600 dark:text-amber-400">· {r.week} cette semaine</span>}
+                            {r.late > 0 && <b className="ml-1.5 text-red-600 dark:text-red-400">· {r.late} en retard</b>}
+                          </span>
+                        </div>
+                        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700" role="img" aria-label={`${r.open} tâches ouvertes`}>
+                          <div className={'h-full rounded-full ' + (r.late ? 'bg-red-500' : 'bg-indigo-500')} style={{ width: Math.round((r.open / max) * 100) + '%' }} />
+                        </div>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+              {unassigned > 0 && <p className="mt-3 text-xs text-slate-400">{unassigned} tâche{unassigned > 1 ? 's' : ''} sans responsable pour l’instant.</p>}
+            </>
+          )
+        })()}
       </section>
 
       <section className="mt-6 rounded-2xl bg-white p-5 shadow dark:bg-slate-800">

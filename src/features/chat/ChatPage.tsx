@@ -13,6 +13,8 @@ import Modal from '../../components/ui/Modal'
 import { ghostBtn, inputCls, primaryBtn } from '../../lib/ui'
 import MessageBody from './MessageBody'
 import Composer from './Composer'
+import PollCard from './PollCard'
+import PollModal from './PollModal'
 import FileLink from '../files/FileLink'
 import { uploadFile } from '../../lib/drive'
 
@@ -46,6 +48,7 @@ export default function ChatPage({ info }: { info: NonNullable<WorkspaceInfo> })
   const [thread, setThread] = useState<string | null>(null)
   const [creatingTopic, setCreatingTopic] = useState(false)
   const [taskFor, setTaskFor] = useState<ChatMessage | null>(null)
+  const [creatingPoll, setCreatingPoll] = useState(false)
 
   const top = messages.filter((m) => !m.parent_id)
   const repliesOf = (id: string) => messages.filter((m) => m.parent_id === id)
@@ -190,7 +193,7 @@ export default function ChatPage({ info }: { info: NonNullable<WorkspaceInfo> })
                 return (
                   <div key={m.id}>
                     {newDay && <div className="my-3 text-center text-xs first-letter:uppercase text-slate-400">{dayLabel(m.created_at)}</div>}
-                    <MessageRow m={m} people={people} uid={uid} compact={!!sameAuthor} highlighted={target === m.id}
+                    <MessageRow m={m} people={people} uid={uid} isAdmin={info.role === 'admin'} compact={!!sameAuthor} highlighted={target === m.id}
                       replies={repliesOf(m.id).length}
                       onReact={react} onThread={() => setThread(m.id)} onTask={() => setTaskFor(m)}
                       onChanged={() => qc.invalidateQueries({ queryKey: ['messages', channel.id] })} />
@@ -200,7 +203,7 @@ export default function ChatPage({ info }: { info: NonNullable<WorkspaceInfo> })
               <div ref={bottom} />
             </div>
             <div className="border-t border-slate-200 p-4 dark:border-slate-800">
-              <Composer people={people} placeholder={`Écrire dans # ${channel.name}`} onSend={(b, f) => send(b, null, f)} attachments />
+              <Composer people={people} placeholder={`Écrire dans # ${channel.name}`} onSend={(b, f) => send(b, null, f)} attachments onPoll={() => setCreatingPoll(true)} />
             </div>
           </>
         )}
@@ -213,12 +216,12 @@ export default function ChatPage({ info }: { info: NonNullable<WorkspaceInfo> })
             <button onClick={() => setThread(null)} aria-label="Fermer le fil" className="rounded px-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700">✕</button>
           </header>
           <div className="flex-1 overflow-y-auto px-4 py-3">
-            <MessageRow m={threadParent} people={people} uid={uid} compact={false} highlighted={false} replies={0} inThread
+            <MessageRow m={threadParent} people={people} uid={uid} isAdmin={info.role === 'admin'} compact={false} highlighted={false} replies={0} inThread
               onReact={react} onThread={() => {}} onTask={() => setTaskFor(threadParent)}
               onChanged={() => qc.invalidateQueries({ queryKey: ['messages', channel.id] })} />
             <p className="my-3 border-t border-slate-200 pt-2 text-xs text-slate-400 dark:border-slate-700">{repliesOf(threadParent.id).length} réponse(s)</p>
             {repliesOf(threadParent.id).map((r) => (
-              <MessageRow key={r.id} m={r} people={people} uid={uid} compact={false} highlighted={target === r.id} replies={0} inThread
+              <MessageRow key={r.id} m={r} people={people} uid={uid} isAdmin={info.role === 'admin'} compact={false} highlighted={target === r.id} replies={0} inThread
                 onReact={react} onThread={() => {}} onTask={() => setTaskFor(r)}
                 onChanged={() => qc.invalidateQueries({ queryKey: ['messages', channel.id] })} />
             ))}
@@ -229,6 +232,9 @@ export default function ChatPage({ info }: { info: NonNullable<WorkspaceInfo> })
         </aside>
       )}
 
+      {creatingPoll && channel && (
+        <PollModal channelId={channel.id} onClose={() => setCreatingPoll(false)} onCreated={() => qc.invalidateQueries({ queryKey: ['messages', channel.id] })} />
+      )}
       {creatingTopic && (
         <TopicModal workspaceId={info.workspace.id} uid={uid} onClose={() => setCreatingTopic(false)}
           onCreated={(id) => { qc.invalidateQueries({ queryKey: ['channels'] }); navigate(`/chat/${id}`) }} />
@@ -242,8 +248,8 @@ export default function ChatPage({ info }: { info: NonNullable<WorkspaceInfo> })
   )
 }
 
-function MessageRow({ m, people, uid, compact, highlighted, replies, inThread, onReact, onThread, onTask, onChanged }: {
-  m: ChatMessage; people: Map<string, Profile>; uid: string; compact: boolean; highlighted: boolean; replies: number; inThread?: boolean
+function MessageRow({ m, people, uid, isAdmin, compact, highlighted, replies, inThread, onReact, onThread, onTask, onChanged }: {
+  m: ChatMessage; people: Map<string, Profile>; uid: string; isAdmin: boolean; compact: boolean; highlighted: boolean; replies: number; inThread?: boolean
   onReact: (m: ChatMessage, e: string) => void; onThread: () => void; onTask: () => void; onChanged: () => void
 }) {
   const author = people.get(m.author_id)
@@ -282,7 +288,9 @@ function MessageRow({ m, people, uid, compact, highlighted, replies, inThread, o
               setEditing(false); onChanged()
             }} />
         ) : (
-          !(m.files.length > 0 && m.body.startsWith('📎 ')) && <p className="whitespace-pre-wrap break-words text-sm"><MessageBody body={m.body} people={people} /></p>
+          m.poll
+            ? <PollCard poll={m.poll} uid={uid} canClose={m.poll.created_by === uid || isAdmin} onChanged={onChanged} />
+            : !(m.files.length > 0 && m.body.startsWith('📎 ')) && <p className="whitespace-pre-wrap break-words text-sm"><MessageBody body={m.body} people={people} /></p>
         )}
         {!editing && m.files.length > 0 && (
           <div className="mt-1 flex flex-wrap gap-2">{m.files.map((f) => <FileLink key={f.id} file={f} />)}</div>
@@ -315,7 +323,7 @@ function MessageRow({ m, people, uid, compact, highlighted, replies, inThread, o
               <button aria-label="Réagir" title="Réagir" onClick={() => setPicker(true)} className="rounded px-1.5 hover:bg-slate-100 dark:hover:bg-slate-700">😊</button>
               {!inThread && <button aria-label="Répondre dans un fil" title="Répondre dans un fil" onClick={onThread} className="rounded px-1.5 hover:bg-slate-100 dark:hover:bg-slate-700">💬</button>}
               {!m.task_id && <button aria-label="Créer une tâche" title="Créer une tâche" onClick={onTask} className="rounded px-1.5 hover:bg-slate-100 dark:hover:bg-slate-700">✅</button>}
-              {mine && <button aria-label="Modifier" title="Modifier" onClick={() => setEditing(true)} className="rounded px-1.5 hover:bg-slate-100 dark:hover:bg-slate-700">✏️</button>}
+              {mine && !m.poll && <button aria-label="Modifier" title="Modifier" onClick={() => setEditing(true)} className="rounded px-1.5 hover:bg-slate-100 dark:hover:bg-slate-700">✏️</button>}
               {mine && <button aria-label="Supprimer" title="Supprimer" onClick={remove} className="rounded px-1.5 hover:bg-slate-100 dark:hover:bg-slate-700">🗑️</button>}
             </>
           )}

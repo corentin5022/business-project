@@ -9,7 +9,8 @@ import { ghostBtn, primaryBtn } from '../../lib/ui'
 import { useDependencies, useProjects, useTasks } from '../../hooks/useProjects'
 import { useMembers, type WorkspaceInfo } from '../../hooks/useData'
 import Avatar from '../../components/layout/Avatar'
-import { CalendarDays, CalendarRange, ChartGantt, Columns3, FileText, FolderOpen, LayoutDashboard, List, Palette, Pencil, Plus } from 'lucide-react'
+import DuplicateModal from './DuplicateModal'
+import { CalendarDays, CalendarRange, ChartGantt, Columns3, FileText, FolderOpen, LayoutDashboard, List, Palette, Pencil, Plus, Copy } from 'lucide-react'
 import { Empty, HealthBadge, ProgressBar, Section, Stat, StackedStatusBar, STATUS_STYLE } from '../../components/ui'
 import { projectStats } from '../../lib/health'
 import { STATUSES, STATUS_LABELS } from '../../lib/labels'
@@ -43,6 +44,7 @@ export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo>
   const dialog = localDialog ?? (linked ? { taskId: linked } : null)
   const closeDialog = () => { setDialog(null); if (linked) setParams({}, { replace: true }) }
   const [editing, setEditing] = useState(false)
+  const [duplicating, setDuplicating] = useState(false)
 
   const people = useMemo(() => new Map<string, Profile>((members ?? []).flatMap((m) => (m.profiles ? [[m.user_id, m.profiles] as [string, Profile]] : []))), [members])
 
@@ -89,6 +91,7 @@ export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo>
           </p>
         </div>
         <div className="flex w-full gap-2 sm:ml-auto sm:w-auto">
+          <button className={ghostBtn} onClick={() => setDuplicating(true)} title="Copier la structure de ce projet (tâches et sous-tâches, sans dates ni responsables)"><Copy size={15} />Dupliquer</button>
           <button className={ghostBtn} onClick={() => setEditing(true)}><Pencil size={15} />Modifier</button>
           <button className={primaryBtn} onClick={() => setDialog({ taskId: null })}><Plus size={16} />Tâche</button>
         </div>
@@ -170,6 +173,7 @@ export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo>
       </div>
 
       {dialog && <TaskDialog taskId={dialog.taskId} projectId={project.id} people={people} onClose={closeDialog} />}
+      {duplicating && <DuplicateModal project={project} onClose={() => setDuplicating(false)} />}
       {editing && <ProjectFormModal workspaceId={info.workspace.id} project={project} onClose={() => setEditing(false)} />}
     </div>
   )

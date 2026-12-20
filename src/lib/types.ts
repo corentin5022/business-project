@@ -4,6 +4,8 @@ export type Profile = {
   first_name: string
   last_name: string
   avatar_url: string | null
+  quiet_start?: number | null
+  quiet_end?: number | null
 }
 
 export type Workspace = {
@@ -85,6 +87,7 @@ export type ChatMessage = {
   message_reactions: Reaction[]
   task: { id: string; project_id: string } | null
   files: FileChipData[]
+  poll: import('./polls').PollData | null
 }
 
 export type FileRow = {

@@ -48,14 +48,23 @@ function emailHtml(n: Notif) {
   </div></body></html>`
 }
 
+// Heures calmes : les personnes dans leur plage « ne pas déranger » (heure de Paris) ne reçoivent ni e-mail ni push
+// pendant ce temps ; leurs notifications restent en attente et partent à la fin de la plage (si < 24 h).
+async function quietIds(): Promise<string[]> {
+  const { data } = await supabase.rpc('quiet_user_ids')
+  return (data as string[] | null) ?? []
+}
+
 async function sendEmails(): Promise<{ sent: number; failed: number; skipped?: string }> {
   if (!smtp && !RESEND_KEY) return { sent: 0, failed: 0, skipped: 'aucun service e-mail configuré (SMTP_USER/SMTP_PASS ou RESEND_API_KEY)' }
   // « réserver » les lignes d'un coup : deux appels simultanés n'envoient jamais deux fois le même e-mail
-  const { data: claimed, error } = await supabase.from('notifications')
+  const quiet = await quietIds()
+  let q = supabase.from('notifications')
     .update({ email_sent_at: new Date().toISOString() })
     .eq('email', true).is('email_sent_at', null)
     .gte('created_at', new Date(Date.now() - 24 * 3600_000).toISOString())
-    .select('id,user_id,type,title,body,link')
+  if (quiet.length) q = q.not('user_id', 'in', `(${quiet.join(',')})`)
+  const { data: claimed, error } = await q.select('id,user_id,type,title,body,link')
   if (error) throw error
   let sent = 0, failed = 0
   for (const n of (claimed ?? []) as Notif[]) {
@@ -91,11 +100,13 @@ async function sendEmails(): Promise<{ sent: number; failed: number; skipped?: s
 
 async function sendPushes(): Promise<{ sent: number; failed: number; skipped?: string }> {
   if (!VAPID_PUBLIC || !VAPID_PRIVATE) return { sent: 0, failed: 0, skipped: 'clés VAPID manquantes' }
-  const { data: claimed, error } = await supabase.from('notifications')
+  const quiet = await quietIds()
+  let q = supabase.from('notifications')
     .update({ push_sent_at: new Date().toISOString() })
     .eq('push', true).is('push_sent_at', null)
     .gte('created_at', new Date(Date.now() - 24 * 3600_000).toISOString())
-    .select('id,user_id,type,title,body,link')
+  if (quiet.length) q = q.not('user_id', 'in', `(${quiet.join(',')})`)
+  const { data: claimed, error } = await q.select('id,user_id,type,title,body,link')
   if (error) throw error
   let sent = 0, failed = 0
   for (const n of (claimed ?? []) as Notif[]) {

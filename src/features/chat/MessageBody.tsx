@@ -4,6 +4,7 @@ import type { Profile } from '../../lib/types'
 // Affiche le texte d'un message : @prénom en surbrillance, liens cliquables.
 export default function MessageBody({ body, people }: { body: string; people: Map<string, Profile> }) {
   const names = new Set([...people.values()].map((p) => p.first_name.toLowerCase()).filter(Boolean))
+  for (const w of ['tous', 'toutes', 'équipe', 'equipe', 'everyone']) names.add(w)
   const parts = body.split(/(@[\p{L}-]+|https?:\/\/[^\s<]+)/gu)
   return (
     <>

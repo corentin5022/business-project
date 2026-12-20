@@ -22,6 +22,7 @@ export default function NoteEditor(props: {
   note: NoteFull
   me: Profile | undefined
   onSaveState: (s: SaveState, error?: string) => void
+  onTaskFromText?: (text: string) => void
 }) {
   // Le document et la connexion temps réel sont créés dans un effet (et détruits à la sortie) :
   // indispensable pour que React.StrictMode (qui monte deux fois en développement) ne casse rien.
@@ -39,10 +40,11 @@ export default function NoteEditor(props: {
   return <Inner key={note.id} {...props} doc={ctx.doc} provider={ctx.provider} />
 }
 
-function Inner({ note, me, onSaveState, doc, provider }: {
+function Inner({ note, me, onSaveState, onTaskFromText, doc, provider }: {
   note: NoteFull
   me: Profile | undefined
   onSaveState: (s: SaveState, error?: string) => void
+  onTaskFromText?: (text: string) => void
   doc: Y.Doc
   provider: SupabaseYProvider
 }) {
@@ -138,7 +140,7 @@ function Inner({ note, me, onSaveState, doc, provider }: {
           </span>
         )}
       </div>
-      <Toolbar editor={editor} />
+      <Toolbar editor={editor} onTask={onTaskFromText} />
       <div className="rounded-b-xl border border-t-0 border-slate-200 bg-white px-5 py-4 dark:border-slate-700 dark:bg-slate-800">
         <EditorContent editor={editor} />
       </div>
@@ -146,7 +148,7 @@ function Inner({ note, me, onSaveState, doc, provider }: {
   )
 }
 
-function Toolbar({ editor }: { editor: Editor | null }) {
+function Toolbar({ editor, onTask }: { editor: Editor | null; onTask?: (text: string) => void }) {
   const [, force] = useState(0)
   useEffect(() => {
     if (!editor) return
@@ -190,6 +192,12 @@ function Toolbar({ editor }: { editor: Editor | null }) {
         else c().extendMarkRange('link').setLink({ href: /^https?:\/\//i.test(url.trim()) ? url.trim() : 'https://' + url.trim() }).run()
       })}
       {btn('―', 'Ligne de séparation', false, () => c().setHorizontalRule().run())}
+      {onTask && sep}
+      {onTask && btn('➕ Tâche', 'Créer une tâche à partir du texte sélectionné (ou de la ligne où tu écris)', false, () => {
+        const { from, to, empty, $from } = editor.state.selection
+        const text = (empty ? $from.parent.textContent : editor.state.doc.textBetween(from, to, ' ')).trim()
+        onTask(text)
+      })}
     </div>
   )
 }
