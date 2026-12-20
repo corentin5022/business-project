@@ -98,6 +98,16 @@ export type FileRow = {
   size_bytes: number
   drive_file_id: string
   uploaded_by: string | null
+  folder_id: string | null
+  created_at: string
+}
+export type FolderRow = {
+  id: string
+  workspace_id: string
+  project_id: string | null
+  parent_id: string | null
+  name: string
+  created_by: string | null
   created_at: string
 }
 export type FileChipData = Pick<FileRow, 'id' | 'name' | 'mime_type' | 'size_bytes'>

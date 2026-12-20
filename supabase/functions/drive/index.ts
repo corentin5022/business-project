@@ -4,6 +4,7 @@
 //   DELETE ?id=<files.id>                                                     -> met à la corbeille Drive + supprime la ligne
 // L'appli ne parle JAMAIS à Google : elle envoie son jeton de connexion Supabase, la fonction vérifie
 // les droits (via les règles RLS de l'utilisateur) puis agit avec le compte Google du groupe.
+//   PUT  ?id=<files.id> (multipart: file, name?)                              -> remplace le contenu (compression) en gardant le même fichier dans l'appli
 //   GET  ?action=quota                                                        -> espace Drive utilisé / disponible
 //   POST ?action=export (JSON {workspace_id})                                 -> (admin) archive JSON + CSV dans « Business Project / Exports »
 // Secrets : GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN
@@ -19,7 +20,7 @@ const admin = createClient(URL_, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { a
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
-  'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
   'Access-Control-Expose-Headers': 'content-type, content-length, x-file-name',
 }
 const json = (body: unknown, status = 200) =>
@@ -133,6 +134,7 @@ async function runExport(workspaceId: string) {
   const notes = (await fetchAll('notes', (q) => q.eq('workspace_id', workspaceId))).map(({ ydoc: _y, fts: _f, ...n }) => n)
   const canva = (await fetchAll('canva_links', (q) => q.eq('workspace_id', workspaceId))).map(({ fts: _f, ...c }) => c)
   const files = (await fetchAll('files', (q) => q.eq('workspace_id', workspaceId))).map(({ fts: _f, ...x }) => x)
+  const fileFolders = await fetchAll('file_folders', (q) => q.eq('workspace_id', workspaceId))
 
   const stamp = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Paris' }).replace(/:\d\d$/, '').replace(' ', '_').replace(':', 'h')
   const exports = await folder('exports', 'Exports', 'root', ROOT_NAME)
@@ -150,7 +152,7 @@ async function runExport(workspaceId: string) {
       depends_on: deps.filter((d) => d.task_id === t.id).map((d) => tTitle.get(d.depends_on_task_id) ?? d.depends_on_task_id),
     })),
     channels, messages: messages.map(({ fts: _f, ...m }) => ({ ...m, author: name(m.author_id), reactions: reactions.filter((r) => r.message_id === m.id) })),
-    notes, canva_links: canva, files,
+    notes, canva_links: canva, files, file_folders: fileFolders,
   }
   await uploadText('export.json', 'application/json', JSON.stringify(data, null, 2), dir)
   await uploadText('taches.csv', 'text/csv', csv(
@@ -167,6 +169,31 @@ async function runExport(workspaceId: string) {
     folder_name: 'Export ' + stamp, folder_url: 'https://drive.google.com/drive/folders/' + dir,
     counts: { projets: projects.length, taches: tasks.length, messages: messages.length, notes: notes.length, fichiers: files.length },
   }
+}
+
+// Envoie un fichier dans un dossier Drive (multipart/related). Retourne l'id Drive, ou une réponse d'erreur.
+async function sendToDrive(file: File, mime: string, parent: string): Promise<string | Response> {
+  const boundary = 'bp' + crypto.randomUUID().replace(/-/g, '')
+  const enc = new TextEncoder()
+  const head = enc.encode(`--${boundary}\r\ncontent-type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: file.name, parents: [parent] })}\r\n--${boundary}\r\ncontent-type: ${mime}\r\n\r\n`)
+  const tail = enc.encode(`\r\n--${boundary}--`)
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const body = new Uint8Array(head.length + bytes.length + tail.length)
+  body.set(head, 0); body.set(bytes, head.length); body.set(tail, head.length + bytes.length)
+  const up = await g('/files?uploadType=multipart&fields=id', {
+    method: 'POST', headers: { 'content-type': `multipart/related; boundary=${boundary}` }, body,
+  }, true)
+  const d = await up.json()
+  if (!d.id) return json({ error: 'Envoi vers Google Drive impossible : ' + (d.error?.message ?? up.status) }, 502)
+  return d.id as string
+}
+// Dossier Drive d'un projet (ou « Général »).
+async function driveParent(projectId: string | null): Promise<string> {
+  if (projectId) {
+    const { data: p } = await admin.from('projects').select('name').eq('id', projectId).single()
+    return folder('project:' + projectId, (p?.name ?? 'Projet').replace(/[\\/]/g, '-'), 'root', ROOT_NAME)
+  }
+  return folder('general', 'Général', 'root', ROOT_NAME)
 }
 
 // ---------- Requête ----------
@@ -226,6 +253,37 @@ Deno.serve(async (req) => {
       return json({ ok: true })
     }
 
+    // ----- remplacement du contenu (compression) -----
+    if (req.method === 'PUT') {
+      const id = url.searchParams.get('id') ?? ''
+      const { data: f } = await me.from('files').select('id, workspace_id, project_id, uploaded_by, drive_file_id').eq('id', id).maybeSingle()
+      if (!f) return json({ error: 'Fichier introuvable.' }, 404)
+      let allowed = f.uploaded_by === uid
+      if (!allowed) {
+        const { data: m } = await me.from('workspace_members').select('role').eq('workspace_id', f.workspace_id).eq('user_id', uid).maybeSingle()
+        allowed = m?.role === 'admin'
+      }
+      if (!allowed) return json({ error: 'Seul l\'auteur du fichier ou un administrateur peut le remplacer.' }, 403)
+      const form = await req.formData()
+      const file = form.get('file')
+      if (!(file instanceof File)) return json({ error: 'Aucun fichier reçu.' }, 400)
+      if (file.size > MAX_BYTES) return json({ error: `Fichier trop gros (maximum ${MAX_BYTES / 1024 / 1024} Mo).` }, 413)
+      if (file.size === 0) return json({ error: 'Le fichier est vide.' }, 400)
+      const newName = typeof form.get('name') === 'string' && form.get('name') ? String(form.get('name')).slice(0, 255) : file.name.slice(0, 255)
+      const mime = file.type || 'application/octet-stream'
+      const driveId = await sendToDrive(new File([file], newName, { type: mime }), mime, await driveParent(f.project_id))
+      if (typeof driveId !== 'string') return driveId
+      const { data: row, error } = await admin.from('files').update({ name: newName, mime_type: mime, size_bytes: file.size, drive_file_id: driveId })
+        .eq('id', id).select('id, name, mime_type, size_bytes, folder_id').single()
+      if (error) {
+        await g(`/files/${driveId}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ trashed: true }) })
+        return json({ error: error.message }, 500)
+      }
+      await admin.from('drive_trash_queue').upsert({ drive_file_id: f.drive_file_id }) // l'ancienne version part à la corbeille
+      purgeQueue().catch(() => {})
+      return json({ file: row })
+    }
+
     // ----- dépôt -----
     if (req.method !== 'POST') return json({ error: 'Méthode non autorisée.' }, 405)
     const form = await req.formData()
@@ -237,6 +295,7 @@ Deno.serve(async (req) => {
     const str = (k: string) => { const v = form.get(k); return typeof v === 'string' && v ? v : null }
     let projectId = str('project_id'), taskId = str('task_id')
     const messageId = str('message_id')
+    const folderIdRaw = str('folder_id')
     let workspaceId = str('workspace_id')
 
     // Les lectures ci-dessous passent par l'utilisateur : si la règle RLS refuse, la ligne est invisible.
@@ -262,36 +321,27 @@ Deno.serve(async (req) => {
     const { data: ws } = await me.from('workspaces').select('id').eq('id', workspaceId).maybeSingle()
     if (!ws) return json({ error: 'Accès refusé.' }, 403)
 
-    // Dossier de destination : « Business Project / <projet> » ou « Business Project / Général »
-    let parent: string
-    if (projectId) {
-      const { data: p } = await admin.from('projects').select('name').eq('id', projectId).single()
-      parent = await folder('project:' + projectId, (p?.name ?? 'Projet').replace(/[\\/]/g, '-'), 'root', ROOT_NAME)
-    } else {
-      parent = await folder('general', 'Général', 'root', ROOT_NAME)
+    // Dossier de l'explorateur (facultatif) : même espace, même projet.
+    let folderId: string | null = null
+    if (folderIdRaw) {
+      const { data: fo } = await me.from('file_folders').select('id, workspace_id, project_id').eq('id', folderIdRaw).maybeSingle()
+      if (!fo || fo.workspace_id !== workspaceId || (fo.project_id ?? null) !== (projectId ?? null)) return json({ error: 'Dossier introuvable.' }, 404)
+      folderId = fo.id
     }
 
-    // Envoi vers Drive (multipart/related)
+    // Dossier de destination : « Business Project / <projet> » ou « Business Project / Général »
+    const parent = await driveParent(projectId)
+
     const mime = file.type || 'application/octet-stream'
-    const boundary = 'bp' + crypto.randomUUID().replace(/-/g, '')
-    const enc = new TextEncoder()
-    const head = enc.encode(`--${boundary}\r\ncontent-type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: file.name, parents: [parent] })}\r\n--${boundary}\r\ncontent-type: ${mime}\r\n\r\n`)
-    const tail = enc.encode(`\r\n--${boundary}--`)
-    const bytes = new Uint8Array(await file.arrayBuffer())
-    const body = new Uint8Array(head.length + bytes.length + tail.length)
-    body.set(head, 0); body.set(bytes, head.length); body.set(tail, head.length + bytes.length)
-    const up = await g('/files?uploadType=multipart&fields=id', {
-      method: 'POST', headers: { 'content-type': `multipart/related; boundary=${boundary}` }, body,
-    }, true)
-    const d = await up.json()
-    if (!d.id) return json({ error: 'Envoi vers Google Drive impossible : ' + (d.error?.message ?? up.status) }, 502)
+    const driveId = await sendToDrive(file, mime, parent)
+    if (typeof driveId !== 'string') return driveId
 
     const { data: row, error } = await admin.from('files').insert({
       workspace_id: workspaceId, project_id: projectId, task_id: taskId, message_id: messageId,
-      name: file.name.slice(0, 255), mime_type: mime, size_bytes: file.size, drive_file_id: d.id, uploaded_by: uid,
-    }).select('id, name, mime_type, size_bytes').single()
+      name: file.name.slice(0, 255), mime_type: mime, size_bytes: file.size, drive_file_id: driveId, uploaded_by: uid, folder_id: folderId,
+    }).select('id, name, mime_type, size_bytes, folder_id').single()
     if (error) {
-      await g(`/files/${d.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ trashed: true }) })
+      await g(`/files/${driveId}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ trashed: true }) })
       return json({ error: error.message }, 500)
     }
     purgeQueue().catch(() => {})

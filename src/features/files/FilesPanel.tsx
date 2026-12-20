@@ -56,7 +56,7 @@ export default function FilesPanel({ workspaceId, projectId, taskId, people, isA
         {busy
           ? <p>Envoi de « {busy} » vers le Drive…</p>
           : <p>Glisse des fichiers ici ou <button type="button" className="text-indigo-600 underline dark:text-indigo-400" onClick={() => input.current?.click()}>choisis-les</button>
-              <span className="text-slate-400"> · {MAX_FILE_MB} Mo max chacun</span></p>}
+              <span className="text-slate-400"> · {MAX_FILE_MB} Mo max chacun, images compressées automatiquement</span></p>}
       </div>
       {error && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
 

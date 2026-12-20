@@ -9,7 +9,7 @@ export function useFiles(opts: { workspaceId?: string; projectId?: string; taskI
     queryKey: key,
     enabled: !!(opts.workspaceId || opts.projectId || opts.taskId),
     queryFn: async () => {
-      let q = supabase.from('files').select('*').order('created_at', { ascending: false }).limit(500)
+      let q = supabase.from('files').select('*').order('created_at', { ascending: false }).limit(2000)
       if (opts.taskId) q = q.eq('task_id', opts.taskId)
       else if (opts.projectId) q = q.eq('project_id', opts.projectId).is('task_id', null).is('message_id', null)
       else if (opts.generalOnly) q = q.eq('workspace_id', opts.workspaceId!).is('project_id', null).is('message_id', null)

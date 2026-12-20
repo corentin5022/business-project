@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 
 const TABLES = [
-  'files', 'notes', 'canva_links', 'projects', 'project_members', 'tasks', 'task_assignees', 'task_dependencies',
+  'files', 'file_folders', 'notes', 'canva_links', 'projects', 'project_members', 'tasks', 'task_assignees', 'task_dependencies',
   'subtasks', 'task_comments', 'task_deadline_history',
   'channels', 'channel_follows', 'messages', 'message_reactions',
 ]

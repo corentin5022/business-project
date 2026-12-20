@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { prepareForUpload } from './compress'
 
 // L'appli ne parle jamais à Google : tout passe par l'Edge Function « drive » (qui vérifie les droits).
 const base = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/drive`
@@ -18,18 +19,36 @@ async function failure(r: Response): Promise<Error> {
   return new Error(msg)
 }
 
-export type UploadTarget = { workspaceId?: string; projectId?: string | null; taskId?: string | null; messageId?: string | null }
+export type UploadTarget = { workspaceId?: string; projectId?: string | null; taskId?: string | null; messageId?: string | null; folderId?: string | null }
+export type UploadResult = { file: { id: string; name: string; mime_type: string | null; size_bytes: number; folder_id: string | null }; originalSize: number; savedBytes: number }
 
-export async function uploadFile(file: File, t: UploadTarget): Promise<void> {
-  if (file.size > MAX_FILE_MB * 1024 * 1024) throw new Error(`« ${file.name} » dépasse ${MAX_FILE_MB} Mo.`)
-  const f = new FormData()
-  f.append('file', file)
-  if (t.workspaceId) f.append('workspace_id', t.workspaceId)
-  if (t.projectId) f.append('project_id', t.projectId)
-  if (t.taskId) f.append('task_id', t.taskId)
-  if (t.messageId) f.append('message_id', t.messageId)
+// Envoie un fichier (les images sont compressées avant l'envoi si l'option est active ; au-delà de la limite, tentative de .zip).
+export async function uploadFile(file: File, t: UploadTarget): Promise<UploadResult> {
+  const prepared = await prepareForUpload(file, MAX_FILE_MB * 1024 * 1024)
+  const f = prepared.file
+  if (f.size > MAX_FILE_MB * 1024 * 1024) throw new Error(`« ${file.name} » dépasse ${MAX_FILE_MB} Mo, même compressé.`)
+  const form = new FormData()
+  form.append('file', f)
+  if (t.workspaceId) form.append('workspace_id', t.workspaceId)
+  if (t.projectId) form.append('project_id', t.projectId)
+  if (t.taskId) form.append('task_id', t.taskId)
+  if (t.messageId) form.append('message_id', t.messageId)
+  if (t.folderId) form.append('folder_id', t.folderId)
   let r: Response
-  try { r = await fetch(base, { method: 'POST', headers: await headers(), body: f }) }
+  try { r = await fetch(base, { method: 'POST', headers: await headers(), body: form }) }
+  catch { throw new Error('Connexion perdue pendant l’envoi. Réessaie.') }
+  if (!r.ok) throw await failure(r)
+  const { file: row } = await r.json()
+  return { file: row, originalSize: prepared.originalSize, savedBytes: Math.max(0, prepared.originalSize - f.size) }
+}
+
+// Remplace le contenu d'un fichier déjà stocké (compression) : même fichier pour l'appli, nouveau contenu dans le Drive.
+export async function replaceFile(id: string, file: File): Promise<void> {
+  const form = new FormData()
+  form.append('file', file)
+  form.append('name', file.name)
+  let r: Response
+  try { r = await fetch(`${base}?id=${encodeURIComponent(id)}`, { method: 'PUT', headers: await headers(), body: form }) }
   catch { throw new Error('Connexion perdue pendant l’envoi. Réessaie.') }
   if (!r.ok) throw await failure(r)
 }

@@ -44,6 +44,7 @@
     "electron-builder": "^26.18.0",
     "electron-updater": "^6.8.11",
     "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
     "frappe-gantt": "^1.4.1",
     "lucide-react": "^1.94.0",
     "oxlint": "^1.97.0",
