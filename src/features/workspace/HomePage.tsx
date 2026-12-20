@@ -14,6 +14,8 @@ import TaskDialog from '../tasks/TaskDialog'
 import TaskRow from '../tasks/TaskRow'
 import FileLink from '../files/FileLink'
 import Avatar from '../../components/layout/Avatar'
+import { useSchedule } from '../../hooks/useSchedule'
+import { slotDay, slotDayLabel, slotTime } from '../../lib/schedule'
 import { Empty, HealthBadge, PageHeader, ProgressBar, Section, Stat } from '../../components/ui'
 
 const TZ = 'Europe/Paris'
@@ -25,6 +27,7 @@ export default function HomePage({ info }: { info: NonNullable<WorkspaceInfo> })
   const { session } = useAuth()
   const uid = session!.user.id
   const { data: profile } = useProfile()
+  const { data: sched } = useSchedule()
   const { data: tasks = [] } = useTasks()
   const { data: deps = [] } = useDependencies()
   const { data: projects = [] } = useProjects(ws)
@@ -59,7 +62,7 @@ export default function HomePage({ info }: { info: NonNullable<WorkspaceInfo> })
   const dateLabel = new Intl.DateTimeFormat('fr-FR', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
   const myLate = d.focus.filter(isOverdue).length
   const summary = d.focus.length === 0
-    ? 'Rien d’urgent pour toi : l’équipe avance sans te attendre.'
+    ? 'Rien d’urgent pour toi : l’équipe avance sans t’attendre.'
     : `${d.focus.length} tâche${d.focus.length > 1 ? 's' : ''} à traiter${myLate ? `, dont ${myLate} en retard` : ''}.`
 
   return (
@@ -92,6 +95,26 @@ export default function HomePage({ info }: { info: NonNullable<WorkspaceInfo> })
         </div>
 
         <div className="flex min-w-0 flex-col gap-5">
+          {sched?.configured && !sched.error && (() => {
+            const today = slotDay(new Date().toISOString())
+            const upcoming = sched.events.filter((e) => new Date(e.end ?? e.start).getTime() >= Date.now())
+            if (!upcoming.length) return null
+            const day = slotDay(upcoming[0].start)
+            const list = upcoming.filter((e) => slotDay(e.start) === day).slice(0, 6)
+            return (
+              <Section title={day === today ? 'Cours aujourd’hui' : 'Prochains cours'} action={<Link to="/calendrier" className={moreLink}>Calendrier</Link>}>
+                {day !== today && <p className="px-3 pb-1 text-xs capitalize text-slate-400">{slotDayLabel(upcoming[0].start)}</p>}
+                <ul className="flex flex-col gap-1">
+                  {list.map((e) => (
+                    <li key={e.id} className="flex gap-3 rounded-lg px-3 py-1.5 text-sm">
+                      <span className="tnum w-24 shrink-0 text-slate-500 dark:text-slate-400">{e.allDay ? 'Journée' : slotTime(e.start) + ' – ' + (e.end ? slotTime(e.end) : '')}</span>
+                      <span className="min-w-0"><span className="block truncate font-medium">{e.title}</span>{e.location && <span className="block truncate text-xs text-slate-400">{e.location}</span>}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            )
+          })()}
           <Section title="Santé des projets" count={projects.length}>
             <div className="flex flex-col gap-1">
               {projects.map((p) => {
