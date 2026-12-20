@@ -1,3 +1,4 @@
+import { lazyRetry } from './lib/lazyRetry'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { isSupabaseConfigured } from './lib/supabase'
@@ -5,23 +6,25 @@ import { AuthProvider, useAuth } from './features/auth/AuthProvider'
 import AuthPage from './features/auth/AuthPage'
 import OnboardingPage from './features/workspace/OnboardingPage'
 import HomePage from './features/workspace/HomePage'
-import TeamPage from './features/workspace/TeamPage'
-import ActivityPage from './features/workspace/ActivityPage'
-import ProfilePage from './features/profile/ProfilePage'
-import ProjectPage from './features/projects/ProjectPage'
-import MyTasksPage from './features/tasks/MyTasksPage'
-import CalendarPage from './features/tasks/CalendarPage'
-import GanttPage from './features/gantt/GanttPage'
-import ChatPage from './features/chat/ChatPage'
-import FilesPage from './features/files/FilesPage'
-import NotesPage from './features/notes/NotesPage'
-import SearchPage from './features/search/SearchPage'
-import NotePage from './features/notes/NotePage'
-import NotificationsPage from './features/notifications/NotificationsPage'
-import PreferencesPage from './features/notifications/PreferencesPage'
 import AppShell from './components/layout/AppShell'
 import { useWorkspace } from './hooks/useData'
 import { useTheme } from './hooks/useTheme'
+
+const TeamPage = lazyRetry(() => import('./features/workspace/TeamPage'))
+const ActivityPage = lazyRetry(() => import('./features/workspace/ActivityPage'))
+const ProfilePage = lazyRetry(() => import('./features/profile/ProfilePage'))
+const ProjectPage = lazyRetry(() => import('./features/projects/ProjectPage'))
+const MyTasksPage = lazyRetry(() => import('./features/tasks/MyTasksPage'))
+const CalendarPage = lazyRetry(() => import('./features/tasks/CalendarPage'))
+const GanttPage = lazyRetry(() => import('./features/gantt/GanttPage'))
+const ChatPage = lazyRetry(() => import('./features/chat/ChatPage'))
+const FilesPage = lazyRetry(() => import('./features/files/FilesPage'))
+const NotesPage = lazyRetry(() => import('./features/notes/NotesPage'))
+const SearchPage = lazyRetry(() => import('./features/search/SearchPage'))
+const NotePage = lazyRetry(() => import('./features/notes/NotePage'))
+const NotificationsPage = lazyRetry(() => import('./features/notifications/NotificationsPage'))
+const PreferencesPage = lazyRetry(() => import('./features/notifications/PreferencesPage'))
+const HelpPage = lazyRetry(() => import('./features/workspace/HelpPage'))
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 10_000 } } })
 
@@ -56,6 +59,7 @@ function Protected() {
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="notifications/preferences" element={<PreferencesPage />} />
         <Route path="projets/:projectId" element={<ProjectPage info={info} />} />
+        <Route path="aide" element={<HelpPage info={info} />} />
         <Route path="profil" element={<ProfilePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

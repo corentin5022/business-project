@@ -1,5 +1,9 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { supabase } from '../../lib/supabase'
+import { useAuth } from '../auth/AuthProvider'
+import { backupIsStale, backupNow, backupSummary, downloadBackup, listBackups } from '../../lib/backups'
+import { timeAgo } from '../../lib/dates'
 import { exportWorkspace, formatSize, getDriveQuota, type ExportResult } from '../../lib/drive'
 import { ghostBtn, primaryBtn } from '../../lib/ui'
 import { useMembers, type WorkspaceInfo } from '../../hooks/useData'
@@ -7,6 +11,31 @@ import Avatar from '../../components/layout/Avatar'
 
 export default function TeamPage({ info }: { info: NonNullable<WorkspaceInfo> }) {
   const { data: members } = useMembers(info.workspace.id)
+  const { session } = useAuth()
+  const qc = useQueryClient()
+  const isAdmin = info.role === 'admin'
+  const [roleError, setRoleError] = useState<string | null>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const backups = useQuery({ queryKey: ['backups', info.workspace.id], queryFn: () => listBackups(info.workspace.id), enabled: isAdmin, retry: false })
+  const [saving, setSaving] = useState(false)
+  const [backupError, setBackupError] = useState<string | null>(null)
+
+  async function setRole(userId: string, role: 'admin' | 'member') {
+    setRoleError(null); setBusyId(userId)
+    const { error } = await supabase.from('workspace_members').update({ role }).eq('workspace_id', info.workspace.id).eq('user_id', userId)
+    if (error) setRoleError(error.message)
+    await qc.invalidateQueries({ queryKey: ['members', info.workspace.id] })
+    setBusyId(null)
+  }
+  async function saveNow() {
+    setSaving(true); setBackupError(null)
+    try { await backupNow(info.workspace.id); await backups.refetch() } catch (e) { setBackupError((e as Error).message) }
+    setSaving(false)
+  }
+  async function download(b: Parameters<typeof downloadBackup>[0]) {
+    setBackupError(null)
+    try { await downloadBackup(b, info.workspace.name) } catch (e) { setBackupError((e as Error).message) }
+  }
   const [copied, setCopied] = useState(false)
   const quota = useQuery({ queryKey: ['drive-quota'], queryFn: getDriveQuota, staleTime: 60_000, retry: false })
   const [exporting, setExporting] = useState(false)
@@ -82,6 +111,36 @@ export default function TeamPage({ info }: { info: NonNullable<WorkspaceInfo> })
         )}
       </section>
 
+      {isAdmin && (
+        <section className="mt-6 rounded-2xl bg-white p-5 shadow dark:bg-slate-800">
+          <h2 className="font-medium">Sauvegardes</h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            L'appli sauvegarde tout l'espace <strong>chaque dimanche</strong> et garde les 8 dernières. Tu peux en faire une tout de suite et la télécharger sur ton ordinateur.
+          </p>
+          {backups.data && backupIsStale(backups.data) && (
+            <p role="alert" className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+              Aucune sauvegarde récente. Clique sur « Sauvegarder maintenant ».
+            </p>
+          )}
+          <button className={primaryBtn + ' mt-3'} onClick={saveNow} disabled={saving}>{saving ? 'Sauvegarde…' : 'Sauvegarder maintenant'}</button>
+          {backupError && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{backupError}</p>}
+          {backups.isError && <p className="mt-2 text-sm text-slate-400">Liste indisponible pour l'instant.</p>}
+          <ul className="mt-3 flex flex-col divide-y divide-slate-100 text-sm dark:divide-slate-700">
+            {backups.data?.map((b) => (
+              <li key={b.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                <span className="min-w-0 flex-1">
+                  <span className="font-medium">{new Date(b.created_at).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}</span>{' '}
+                  <span className="text-slate-400">({b.kind === 'auto' ? 'automatique' : 'manuelle'}, {timeAgo(b.created_at)})</span>
+                  <span className="block text-slate-500 dark:text-slate-400">{backupSummary(b.counts)}</span>
+                </span>
+                <button className={ghostBtn} onClick={() => download(b)}>Télécharger</button>
+              </li>
+            ))}
+            {backups.data?.length === 0 && <li className="py-2 text-slate-400">Aucune sauvegarde pour l'instant.</li>}
+          </ul>
+        </section>
+      )}
+
       <section className="mt-6">
         <h2 className="font-medium">Membres ({members?.length ?? 0})</h2>
         <ul className="mt-3 flex flex-col gap-2">
@@ -95,9 +154,19 @@ export default function TeamPage({ info }: { info: NonNullable<WorkspaceInfo> })
               {m.role === 'admin' && (
                 <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs text-indigo-700 dark:bg-indigo-900 dark:text-indigo-200">admin</span>
               )}
+              {isAdmin && m.user_id !== session?.user.id && (
+                <button className={ghostBtn + ' !px-2.5 !py-1 text-xs'} disabled={busyId === m.user_id}
+                  onClick={() => setRole(m.user_id, m.role === 'admin' ? 'member' : 'admin')}>
+                  {m.role === 'admin' ? 'Retirer admin' : 'Nommer admin'}
+                </button>
+              )}
             </li>
           ))}
         </ul>
+        {roleError && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{roleError}</p>}
+        {isAdmin && (members?.filter((m) => m.role === 'admin').length ?? 0) < 2 && (members?.length ?? 0) > 1 && (
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Conseil : nomme un deuxième administrateur, au cas où ton compte poserait problème.</p>
+        )}
       </section>
     </div>
   )

@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  CalendarDays, CheckSquare, ChartGantt, FileText, FolderOpen, House, LogOut, Menu, MessageSquare, Moon, Newspaper, Plus, Search, Sun, UserCircle, Users, X,
+  CalendarDays, CheckSquare, ChartGantt, FileText, FolderOpen, House, LogOut, Menu, MessageSquare, Moon, Newspaper, Plus, Search, Sun, UserCircle, Users, X, CircleHelp,
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useTheme } from '../../hooks/useTheme'
@@ -16,6 +16,7 @@ import Avatar from './Avatar'
 import { useUnread } from '../../hooks/useChat'
 import { Logo, Ring } from '../ui'
 import InstallBanner from '../InstallBanner'
+import WelcomeTour from '../../features/workspace/WelcomeTour'
 import { projectStats } from '../../lib/health'
 
 const navCls = ({ isActive }: { isActive: boolean }) =>
@@ -106,6 +107,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
       <div className="mt-auto flex flex-col gap-0.5 border-t border-slate-200 pt-3 dark:border-white/10">
         <NavLink to="/equipe" className={navCls}><Users size={17} />Équipe</NavLink>
         <NavLink to="/profil" className={navCls}><UserCircle size={17} />Mon profil</NavLink>
+        <NavLink to="/aide" className={navCls}><CircleHelp size={17} />Aide</NavLink>
         <div className="mt-2 flex items-center gap-2 rounded-lg px-1.5 py-1">
           <Avatar profile={profile} size={30} />
           <span className="min-w-0 flex-1 truncate text-sm font-medium">{profile?.first_name} {profile?.last_name}</span>
@@ -146,7 +148,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
             Connexion internet perdue. L'appli a besoin d'internet : elle reprendra dès le retour du réseau.
           </div>
         )}
-        <main className="min-w-0 flex-1 p-4 md:p-8" style={{ paddingBottom: 'calc(var(--bottom-bar) + 1rem)' }}>{!location.pathname.startsWith('/chat') && <InstallBanner />}<Outlet /></main>
+        <main className="min-w-0 flex-1 p-4 md:p-8" style={{ paddingBottom: 'calc(var(--bottom-bar) + 1rem)' }}>{!location.pathname.startsWith('/chat') && <InstallBanner />}<Suspense fallback={<p className="text-sm text-slate-400" role="status">Chargement…</p>}><Outlet /></Suspense></main>
       </div>
 
       {/* Barre du bas sur téléphone */}
@@ -158,6 +160,8 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
         </NavLink>
         <button onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu" aria-expanded={menuOpen} className="flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400"><Menu size={21} />Menu</button>
       </nav>
+
+      <WelcomeTour />
 
       {creating && (
         <ProjectFormModal workspaceId={info.workspace.id} onClose={() => setCreating(false)}
