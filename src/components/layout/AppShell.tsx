@@ -15,6 +15,7 @@ import { useNotificationListener } from '../../hooks/useNotifications'
 import Avatar from './Avatar'
 import { useUnread } from '../../hooks/useChat'
 import { Logo, Ring } from '../ui'
+import InstallBanner from '../InstallBanner'
 import { projectStats } from '../../lib/health'
 
 const navCls = ({ isActive }: { isActive: boolean }) =>
@@ -144,7 +145,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
             Connexion internet perdue. L'appli a besoin d'internet : elle reprendra dès le retour du réseau.
           </div>
         )}
-        <main className="min-w-0 flex-1 p-4 md:p-8" style={{ paddingBottom: 'calc(var(--bottom-bar) + 1rem)' }}><Outlet /></main>
+        <main className="min-w-0 flex-1 p-4 md:p-8" style={{ paddingBottom: 'calc(var(--bottom-bar) + 1rem)' }}><InstallBanner /><Outlet /></main>
       </div>
 
       {/* Barre du bas sur téléphone */}

@@ -13,13 +13,13 @@ L'espace de travail de l'équipe, inspiré de Microsoft Teams, avec une vraie ge
 ## 1. Installer l'appli
 
 ### Sur ordinateur Windows
-1. Télécharge `Business-Project-…-win-x64.exe` (voir « Où trouver les installateurs » plus bas).
+1. Télécharge `Business-Project-win.exe` (voir « Où trouver les installateurs » plus bas).
 2. Double-clique dessus. Si Windows affiche « Windows a protégé votre ordinateur » : clique sur **Informations complémentaires**, puis **Exécuter quand même** (l'appli n'est pas signée, ce qui est normal pour un projet d'étudiants).
 3. Suis l'installation. L'appli apparaît sur le bureau et dans le menu Démarrer.
 4. Fermer la fenêtre **ne quitte pas** l'appli : elle reste dans la barre système (en bas à droite) pour continuer à t'envoyer des notifications. Pour quitter vraiment : clic droit sur son icône → **Quitter**.
 
 ### Sur Mac
-1. Télécharge `Business-Project-…-mac-universal.dmg` (fonctionne sur les Mac Intel et Apple Silicon).
+1. Télécharge `Business-Project-mac.dmg` (fonctionne sur les Mac Intel et Apple Silicon).
 2. Ouvre le `.dmg` et glisse **Business Project** dans **Applications**.
 3. **Premier lancement — important** : l'appli n'est pas signée par Apple, donc macOS refuse de l'ouvrir par un simple double-clic.
    - Dans **Applications**, fais un **clic droit** (ou Ctrl + clic) sur **Business Project** → **Ouvrir** → confirme **Ouvrir** dans la fenêtre d'avertissement. Il suffit de le faire une seule fois.
@@ -74,10 +74,9 @@ Les rappels de deadline partent automatiquement **7 jours avant**, **48 h avant*
 Le dépôt est **public** : pas besoin de compte pour télécharger.
 
 - **Page de téléchargement (toutes les versions)** : https://github.com/corentin5022/business-project/releases/latest
-- **Windows** : https://github.com/corentin5022/business-project/releases/latest/download/Business-Project-1.1.0-win-x64.exe
-- **Mac** : https://github.com/corentin5022/business-project/releases/latest/download/Business-Project-1.1.0-mac-universal.dmg
+- **Windows** : https://github.com/corentin5022/business-project/releases/latest/download/Business-Project-win.exe
+- **Mac** : https://github.com/corentin5022/business-project/releases/latest/download/Business-Project-mac.dmg
 
-(Les liens directs portent le numéro de version : après une nouvelle version, utilise la page « releases/latest ».)
 
 **Fabriquer une nouvelle version** (par un administrateur) :
 ```powershell
