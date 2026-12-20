@@ -25,6 +25,7 @@ export default function EventDialog({ workspaceId, uid, isAdmin, projects, event
   const [end, setEnd] = useState(event?.ends_at && !event.all_day ? timeOf(event.ends_at) : '')
   const [projectId, setProjectId] = useState(event?.project_id ?? '')
   const [note, setNote] = useState(event?.note ?? '')
+  const [milestone, setMilestone] = useState(event?.is_milestone ?? false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -34,7 +35,7 @@ export default function EventDialog({ workspaceId, uid, isAdmin, projects, event
     if (!allDay && end && end < start) return setError('L’heure de fin est avant le début.')
     setBusy(true); setError(null)
     const row = {
-      title: title.trim(), note: note.trim(), all_day: allDay, project_id: projectId || null,
+      title: title.trim(), note: note.trim(), all_day: allDay, is_milestone: milestone, project_id: projectId || null,
       starts_at: toIso(day, allDay ? '00:00' : start),
       ends_at: allDay || !end ? null : toIso(day, end),
     }
@@ -66,6 +67,7 @@ export default function EventDialog({ workspaceId, uid, isAdmin, projects, event
           {!allDay && <label className="text-sm">à (facultatif)<input type="time" className={inputCls + ' mt-1'} value={end} onChange={(e) => setEnd(e.target.value)} disabled={!editable} /></label>}
         </div>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} disabled={!editable} /> Toute la journée</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={milestone} onChange={(e) => setMilestone(e.target.checked)} disabled={!editable} /> ◆ Jalon : l’afficher aussi sur le Gantt</label>
         {projects.length > 0 && (
           <label className="text-sm">Projet (facultatif)
             <select className={inputCls + ' mt-1'} value={projectId} onChange={(e) => setProjectId(e.target.value)} disabled={!editable}>

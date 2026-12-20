@@ -5,13 +5,15 @@ import { useMembers, type WorkspaceInfo } from '../../hooks/useData'
 import { CalendarClock, MapPin, Plus, X } from 'lucide-react'
 import { useAuth } from '../auth/AuthProvider'
 import { useCalendarEvents } from '../../hooks/useCalendarEvents'
-import { primaryBtn } from '../../lib/ui'
+import { ghostBtn, primaryBtn } from '../../lib/ui'
 import EventDialog from './EventDialog'
 import type { CalendarEventRow } from '../../lib/types'
 import CalendarView, { SCHEDULE_COLOR } from './CalendarView'
 import { useSchedule } from '../../hooks/useSchedule'
 import { slotDayLabel, slotTime, type ScheduleEvent } from '../../lib/schedule'
 import TaskDialog from './TaskDialog'
+import AbsencesDialog from './AbsencesDialog'
+import { useAbsences } from '../../hooks/useExtras'
 
 export default function CalendarPage({ info }: { info: NonNullable<WorkspaceInfo> }) {
   const { data: tasks = [] } = useTasks()
@@ -22,6 +24,9 @@ export default function CalendarPage({ info }: { info: NonNullable<WorkspaceInfo
   const { data: important = [] } = useCalendarEvents(info.workspace.id)
   const [evDialog, setEvDialog] = useState<{ event: CalendarEventRow | null; day?: string } | null>(null)
   const { data: sched } = useSchedule()
+  const { data: absences = [] } = useAbsences(info.workspace.id)
+  const [absOpen, setAbsOpen] = useState(false)
+  const names = useMemo(() => new Map((members ?? []).map((m) => [m.user_id, m.profiles?.first_name ?? ''])), [members])
   const [slot, setSlot] = useState<ScheduleEvent | null>(null)
   const [showSched, setShowSched] = useState(() => localStorage.getItem('bp-show-schedule') !== '0')
   const toggle = (v: boolean) => { setShowSched(v); localStorage.setItem('bp-show-schedule', v ? '1' : '0'); if (!v) setSlot(null) }
@@ -31,6 +36,7 @@ export default function CalendarPage({ info }: { info: NonNullable<WorkspaceInfo
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         <h1 className="text-2xl font-semibold">Calendrier</h1>
         <button className={primaryBtn} onClick={() => setEvDialog({ event: null })}><Plus size={15} /> Événement important</button>
+        <button className={ghostBtn} onClick={() => setAbsOpen(true)}>🌴 Mes absences</button>
         {sched?.configured && (
           <label className="ml-auto flex cursor-pointer items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
             <input type="checkbox" checked={showSched} onChange={(e) => toggle(e.target.checked)} />
@@ -54,7 +60,8 @@ export default function CalendarPage({ info }: { info: NonNullable<WorkspaceInfo
           <button onClick={() => setSlot(null)} aria-label="Fermer" className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><X size={16} /></button>
         </div>
       )}
-      <CalendarView tasks={tasks} projects={projects} onOpen={setOpen} schedule={showSched ? sched?.events : []} onOpenSlot={setSlot} important={important} onOpenEvent={(e) => setEvDialog({ event: e })} onPickDay={(d) => setEvDialog({ event: null, day: d })} />
+      <CalendarView tasks={tasks} projects={projects} onOpen={setOpen} schedule={showSched ? sched?.events : []} onOpenSlot={setSlot} important={important} onOpenEvent={(e) => setEvDialog({ event: e })} onPickDay={(d) => setEvDialog({ event: null, day: d })} absences={absences} names={names} />
+      {absOpen && <AbsencesDialog workspaceId={info.workspace.id} uid={session!.user.id} onClose={() => setAbsOpen(false)} />}
       <p className="mt-2 text-xs text-slate-400">Astuce : clique sur un jour du calendrier pour y créer un événement important (★).</p>
       {evDialog && <EventDialog workspaceId={info.workspace.id} uid={session!.user.id} isAdmin={info.role === 'admin'} projects={projects} event={evDialog.event} defaultDay={evDialog.day} onClose={() => setEvDialog(null)} />}
       {open && <TaskDialog taskId={open.id} projectId={open.project_id} people={people} onClose={() => setOpen(null)} />}

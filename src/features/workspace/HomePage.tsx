@@ -19,6 +19,8 @@ import Avatar from '../../components/layout/Avatar'
 import { useSchedule } from '../../hooks/useSchedule'
 import { useCalendarEvents } from '../../hooks/useCalendarEvents'
 import { useActivity } from '../../hooks/useActivity'
+import { useAbsences } from '../../hooks/useExtras'
+import { REASON_LABELS, dayKey as absDay, rangeLabel, upcomingAbsences } from '../../lib/absences'
 import { ActivityRow } from './ActivityPage'
 import { slotDay, slotDayLabel, slotTime } from '../../lib/schedule'
 import { Empty, HealthBadge, PageHeader, ProgressBar, Section, Stat } from '../../components/ui'
@@ -36,6 +38,7 @@ export default function HomePage({ info }: { info: NonNullable<WorkspaceInfo> })
   const { data: marks = [] } = useCalendarEvents(ws)
   const { data: activity = [] } = useActivity(ws, 6)
   const { data: tasks = [] } = useTasks()
+  const { data: absences = [] } = useAbsences(ws)
   const backups = useQuery({ queryKey: ['backups', ws], queryFn: () => listBackups(ws), enabled: info.role === 'admin', retry: false, staleTime: 5 * 60_000 })
   const { data: deps = [] } = useDependencies()
   const { data: projects = [] } = useProjects(ws)
@@ -59,8 +62,9 @@ export default function HomePage({ info }: { info: NonNullable<WorkspaceInfo> })
     const focus = [...mine.filter(isOverdue).sort(byDue), ...today, ...week]
     const lateOthers = late.filter((t) => !t.task_assignees.some((a) => a.user_id === uid))
     const upcoming = openT.filter((t) => t.due_at && !isOverdue(t)).sort(byDue).slice(0, 6)
+    const blocked = openT.filter((t) => t.blocked_reason)
     const done = tasks.length - openT.length
-    return { late, today, week, focus, lateOthers, upcoming, done, pct: tasks.length ? Math.round((done / tasks.length) * 100) : 0 }
+    return { late, today, week, focus, lateOthers, upcoming, blocked, done, pct: tasks.length ? Math.round((done / tasks.length) * 100) : 0 }
   }, [tasks, uid])
 
   const row = (t: Task, showProject = true) => (
@@ -106,12 +110,36 @@ export default function HomePage({ info }: { info: NonNullable<WorkspaceInfo> })
             </Section>
           )}
 
+          {d.blocked.length > 0 && (
+            <Section title={<span className="text-red-600 dark:text-red-400">🚧 Tâches bloquées</span>} count={d.blocked.length}>
+              {d.blocked.slice(0, 5).map((t) => (
+                <div key={t.id}>{row(t)}<p className="-mt-1 truncate px-3 pb-1.5 pl-11 text-xs text-slate-500">« {t.blocked_reason} »</p></div>
+              ))}
+            </Section>
+          )}
+
           <Section title="Prochaines échéances de l’équipe" action={<Link to="/calendrier" className={moreLink}>Calendrier</Link>}>
             {d.upcoming.length ? d.upcoming.map((t) => row(t)) : <Empty>Aucune échéance à venir.</Empty>}
           </Section>
         </div>
 
         <div className="flex min-w-0 flex-col gap-5">
+          {(() => {
+            const soon = upcomingAbsences(absences, absDay(Date.now())).filter((a) => a.starts_on <= absDay(Date.now() + 14 * 864e5)).slice(0, 5)
+            if (!soon.length) return null
+            return (
+              <Section title="🌴 Peu disponibles bientôt" action={<Link to="/equipe" className={moreLink}>Équipe</Link>}>
+                <ul className="flex flex-col gap-1">
+                  {soon.map((a) => (
+                    <li key={a.id} className="flex gap-3 rounded-lg px-3 py-1.5 text-sm">
+                      <span className="min-w-0 flex-1 truncate font-medium">{people.get(a.user_id)?.first_name ?? 'Quelqu’un'}</span>
+                      <span className="shrink-0 text-slate-500">{REASON_LABELS[a.reason]} · {rangeLabel(a)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            )
+          })()}
           {(() => {
             const next = marks.filter((e) => new Date(e.ends_at ?? e.starts_at).getTime() >= Date.now() - (e.all_day ? 86400_000 : 0)).slice(0, 4)
             if (!next.length) return null

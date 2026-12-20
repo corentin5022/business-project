@@ -61,6 +61,8 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .gantt .bar-label.big { fill: var(--g-text-dark); }
 .gantt .overdue .bar { stroke: #dc2626; stroke-width: 2.5; }
 .gantt .summary .bar { opacity: 0.35; }
+.gantt .milestone .bar { opacity: 0.95; }
+.gantt .milestone .bar-label, .gantt .milestone .bar-label.big { font-weight: 700; }
 .gantt .summary .bar-label, .gantt .summary .bar-label.big { fill: var(--g-text-dark); font-weight: 600; }
 .gantt .bar-progress { fill: rgba(0, 0, 0, 0.3); }
 

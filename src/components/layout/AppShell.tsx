@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  CalendarDays, CheckSquare, ChartGantt, FileText, FolderOpen, House, LogOut, Menu, MessageSquare, Moon, Newspaper, Plus, Search, Sun, UserCircle, Users, X, CircleHelp,
+  CalendarDays, CheckSquare, ChartGantt, FileText, FolderOpen, House, LogOut, Menu, MessageSquare, Moon, Newspaper, Plus, Search, Sun, UserCircle, Users, X, CircleHelp, Lightbulb, ChartColumn, Trash2,
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useTheme } from '../../hooks/useTheme'
@@ -19,6 +19,7 @@ import InstallBanner from '../InstallBanner'
 import WelcomeTour from '../../features/workspace/WelcomeTour'
 import { projectStats } from '../../lib/health'
 import ShortcutsHelp from '../../features/workspace/ShortcutsHelp'
+import QuickAddTask from '../../features/tasks/QuickAddTask'
 import { goTarget, isTyping } from '../../lib/shortcuts'
 
 const navCls = ({ isActive }: { isActive: boolean }) =>
@@ -38,6 +39,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
   const [creating, setCreating] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const [quickAdd, setQuickAdd] = useState(false)
   const location = useLocation()
   useEffect(() => { setMenuOpen(false) }, [location.pathname, location.search])
   useEffect(() => { window.scrollTo(0, 0) }, [location.pathname])
@@ -66,6 +68,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
         if (to) { e.preventDefault(); navigate(to) }
         return
       }
+      if (e.key === 'n') { e.preventDefault(); setQuickAdd(true); return }
       armed = e.key === 'g' ? Date.now() : 0
     }
     window.addEventListener('keydown', onKey)
@@ -95,6 +98,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
         <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-slate-200 px-1 text-[10px] font-medium text-slate-400 dark:border-white/15">Ctrl K</kbd>
       </form>
 
+      <button onClick={() => setQuickAdd(true)} className="mb-2 flex items-center gap-2 rounded-lg border border-dashed border-slate-300 px-2.5 py-1.5 text-sm font-medium text-slate-600 transition hover:border-indigo-400 hover:text-indigo-600 dark:border-white/20 dark:text-slate-300"><Plus size={16} />Nouvelle tâche<kbd className="ml-auto rounded border border-slate-200 px-1 text-[10px] font-medium text-slate-400 dark:border-white/15">N</kbd></button>
       <nav className="flex flex-col gap-0.5" aria-label="Navigation principale">
         <NavLink to="/" end className={navCls}><House size={17} />Accueil</NavLink>
         <NavLink to="/actualite" className={navCls}><Newspaper size={17} />Actualité</NavLink>
@@ -104,6 +108,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
         <NavLink to="/chat" className={navCls}><MessageSquare size={17} />Chat{badge(unreadTotal)}</NavLink>
         <NavLink to="/notes" className={navCls}><FileText size={17} />Notes</NavLink>
         <NavLink to="/fichiers" className={navCls}><FolderOpen size={17} />Fichiers</NavLink>
+        <NavLink to="/idees" className={navCls}><Lightbulb size={17} />Idées</NavLink>
       </nav>
 
       <div className="mb-1 mt-5 flex items-center justify-between px-2.5">
@@ -126,6 +131,8 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
 
       <div className="mt-auto flex flex-col gap-0.5 border-t border-slate-200 pt-3 dark:border-white/10">
         <NavLink to="/equipe" className={navCls}><Users size={17} />Équipe</NavLink>
+        <NavLink to="/bilan" className={navCls}><ChartColumn size={17} />Bilan</NavLink>
+        <NavLink to="/corbeille" className={navCls}><Trash2 size={17} />Corbeille</NavLink>
         <NavLink to="/profil" className={navCls}><UserCircle size={17} />Mon profil</NavLink>
         <NavLink to="/aide" className={navCls}><CircleHelp size={17} />Aide</NavLink>
         <div className="mt-2 flex items-center gap-2 rounded-lg px-1.5 py-1">
@@ -183,6 +190,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
 
       <WelcomeTour />
       {shortcutsOpen && <ShortcutsHelp onClose={() => setShortcutsOpen(false)} />}
+      {quickAdd && <QuickAddTask projects={projects} defaultProject={location.pathname.match(/^\/projets\/([^/]+)/)?.[1]} onClose={() => setQuickAdd(false)} />}
 
       {creating && (
         <ProjectFormModal workspaceId={info.workspace.id} onClose={() => setCreating(false)}

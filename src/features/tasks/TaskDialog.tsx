@@ -14,6 +14,9 @@ import FilesPanel from '../files/FilesPanel'
 import CanvaPanel from '../canva/CanvaPanel'
 import Modal from '../../components/ui/Modal'
 import PartsPanel from './PartsPanel'
+import { useAbsences } from '../../hooks/useExtras'
+import { REASON_LABELS, absentOn, dayKey, type Absence } from '../../lib/absences'
+import { BlockedSection, ReminderSection } from './TaskExtras'
 
 type Props = {
   taskId: string | null // null = nouvelle tâche
@@ -45,6 +48,9 @@ function TaskForm({ task, projectId, people, onClose }: Props & { task: Task | u
   const [due, setDue] = useState(toInputValue(task?.due_at ?? null))
   const [priority, setPriority] = useState<Priority>(task?.priority ?? 'medium')
   const [status, setStatus] = useState<Status>(task?.status ?? 'todo')
+  const [repeat, setRepeat] = useState<string>(task?.repeat_every ?? '')
+  const { data: wsInfo } = useWorkspace()
+  const { data: absences = [] } = useAbsences(wsInfo?.workspace.id)
   const [assignees, setAssignees] = useState<Set<string>>(new Set(task?.task_assignees.map((a) => a.user_id) ?? []))
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -60,7 +66,7 @@ function TaskForm({ task, projectId, people, onClose }: Props & { task: Task | u
       if (msg) return setError(msg)
     }
     setBusy(true)
-    const values = { title: titleV.trim(), description, start_date: start || null, due_at: fromInputValue(due), priority, status }
+    const values = { title: titleV.trim(), description, start_date: start || null, due_at: fromInputValue(due), priority, status, repeat_every: repeat && due ? repeat : null }
     let id = task?.id
     if (task) {
       const { error } = await supabase.from('tasks').update(values).eq('id', task.id)
@@ -88,6 +94,12 @@ function TaskForm({ task, projectId, people, onClose }: Props & { task: Task | u
     onClose()
   }
 
+  const dueDay = due ? dayKey(fromInputValue(due)!) : null
+  const absentToday = dueDay ? absentOn(absences, dueDay) : new Map<string, Absence>()
+  const absentNames = [...assignees].filter((id) => absentToday.has(id)).map((id) => {
+    const p = people.get(id); const a = absentToday.get(id)!
+    return (p?.first_name ?? 'Quelqu’un') + ' (' + REASON_LABELS[a.reason].toLowerCase() + ')'
+  })
   const toggle = (id: string) => setAssignees((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
 
   return (
@@ -107,6 +119,11 @@ function TaskForm({ task, projectId, people, onClose }: Props & { task: Task | u
           <label className="text-sm">Statut
             <select className={inputCls} value={status} onChange={(e) => setStatus(e.target.value as Status)}>
               {STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}</select></label>
+          <label className="text-sm">Répéter
+            <select className={inputCls} value={repeat} onChange={(e) => setRepeat(e.target.value)} aria-label="Répéter la tâche">
+              <option value="">Jamais</option><option value="weekly">Chaque semaine</option><option value="biweekly">Toutes les 2 semaines</option><option value="monthly">Chaque mois</option></select>
+            {repeat && !due && <span className="mt-1 block text-xs text-amber-600 dark:text-amber-400">Ajoute une deadline pour que la tâche se répète.</span>}
+            {repeat && due && <span className="mt-1 block text-xs text-slate-500">La suivante est créée quand celle-ci est terminée.</span>}</label>
         </div>
         <fieldset>
           <legend className="mb-1 text-sm">Responsables</legend>
@@ -115,11 +132,14 @@ function TaskForm({ task, projectId, people, onClose }: Props & { task: Task | u
               <label key={p.id} className={'cursor-pointer rounded-full border px-3 py-1 text-sm ' +
                 (assignees.has(p.id) ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300' : 'border-slate-300 dark:border-slate-600')}>
                 <input type="checkbox" className="sr-only" checked={assignees.has(p.id)} onChange={() => toggle(p.id)} />
-                {p.first_name} {p.last_name}
+                {p.first_name} {p.last_name}{absentToday.has(p.id) && <span title="Peu disponible à la deadline"> 🌴</span>}
               </label>
             ))}
           </div>
         </fieldset>
+        {absentNames.length > 0 && (
+          <p role="status" className="rounded-lg bg-amber-50 p-2 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">⚠️ {absentNames.join(', ')} {absentNames.length > 1 ? 'seront peu disponibles' : 'sera peu disponible'} à cette deadline.</p>
+        )}
         {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
         <div className="flex items-center gap-2">
           <button className={primaryBtn} disabled={busy}>{task ? 'Enregistrer' : 'Créer la tâche'}</button>
@@ -191,6 +211,9 @@ function Side({ task, projectTasks, deps, people, refresh }: {
           <CanvaPanel workspaceId={wsInfo.workspace.id} projectId={task.project_id} taskId={task.id} isAdmin={wsInfo.role === 'admin'} compact />
         </section>
       )}
+
+      <BlockedSection task={task} people={people} refresh={refresh} sec={sec} />
+      <ReminderSection task={task} workspaceId={wsInfo?.workspace.id} sec={sec} />
 
       <section className={sec}>
         <h3 className="mb-1 font-medium">Dépend de</h3>

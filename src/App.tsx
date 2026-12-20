@@ -25,6 +25,9 @@ const NotePage = lazyRetry(() => import('./features/notes/NotePage'))
 const NotificationsPage = lazyRetry(() => import('./features/notifications/NotificationsPage'))
 const PreferencesPage = lazyRetry(() => import('./features/notifications/PreferencesPage'))
 const HelpPage = lazyRetry(() => import('./features/workspace/HelpPage'))
+const IdeasPage = lazyRetry(() => import('./features/ideas/IdeasPage'))
+const ReportPage = lazyRetry(() => import('./features/workspace/ReportPage'))
+const TrashPage = lazyRetry(() => import('./features/workspace/TrashPage'))
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 10_000 } } })
 
@@ -60,6 +63,9 @@ function Protected() {
         <Route path="notifications/preferences" element={<PreferencesPage />} />
         <Route path="projets/:projectId" element={<ProjectPage info={info} />} />
         <Route path="aide" element={<HelpPage info={info} />} />
+        <Route path="idees" element={<IdeasPage info={info} />} />
+        <Route path="bilan" element={<ReportPage info={info} />} />
+        <Route path="corbeille" element={<TrashPage info={info} />} />
         <Route path="profil" element={<ProfilePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

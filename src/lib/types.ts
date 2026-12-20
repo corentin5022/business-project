@@ -46,6 +46,11 @@ export type Task = {
   created_by: string | null
   created_at: string
   updated_at: string
+  blocked_reason: string | null
+  blocked_at: string | null
+  blocked_by: string | null
+  done_at: string | null
+  repeat_every: 'weekly' | 'biweekly' | 'monthly' | null
   task_assignees: { user_id: string; done_at: string | null; done_note: string }[]
   subtasks: { id: string; done: boolean }[]
 }
@@ -88,6 +93,7 @@ export type ChatMessage = {
   task: { id: string; project_id: string } | null
   files: FileChipData[]
   poll: import('./polls').PollData | null
+  pinned_at: string | null
 }
 
 export type FileRow = {
@@ -148,6 +154,7 @@ export type CalendarEventRow = {
   starts_at: string
   ends_at: string | null
   all_day: boolean
+  is_milestone: boolean
   created_by: string | null
   created_at: string
 }

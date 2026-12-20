@@ -180,6 +180,7 @@ export default function ChatPage({ info }: { info: NonNullable<WorkspaceInfo> })
               </div>
             </header>
 
+            <PinnedBar pinned={top.filter((m) => m.pinned_at)} people={people} />
             <div ref={scroller} className="flex-1 overflow-y-auto px-5 py-4" data-testid="messages">
               {isLoading && <p className="text-slate-400">Chargement…</p>}
               {!isLoading && top.length === 0 && (
@@ -262,6 +263,11 @@ function MessageRow({ m, people, uid, isAdmin, compact, highlighted, replies, in
     counts.set(r.emoji, { n: c.n + 1, mine: c.mine || r.user_id === uid })
   }
 
+  async function pin() {
+    await supabase.rpc('pin_message', { p_message: m.id, p_pin: !m.pinned_at })
+    onChanged()
+  }
+
   async function remove() {
     if (!confirm('Supprimer ce message ?')) return
     await supabase.from('messages').delete().eq('id', m.id)
@@ -277,6 +283,7 @@ function MessageRow({ m, people, uid, isAdmin, compact, highlighted, replies, in
             <b>{author ? `${author.first_name} ${author.last_name}`.trim() : 'Ancien membre'}</b>
             <span className="ml-2 text-xs text-slate-400">{hourLabel(m.created_at)}</span>
             {m.edited_at && <span className="ml-1 text-xs text-slate-400">(modifié)</span>}
+            {m.pinned_at && <span title="Message épinglé" className="ml-2 text-xs">📌</span>}
           </p>
         )}
         {editing ? (
@@ -323,11 +330,42 @@ function MessageRow({ m, people, uid, isAdmin, compact, highlighted, replies, in
               <button aria-label="Réagir" title="Réagir" onClick={() => setPicker(true)} className="rounded px-1.5 hover:bg-slate-100 dark:hover:bg-slate-700">😊</button>
               {!inThread && <button aria-label="Répondre dans un fil" title="Répondre dans un fil" onClick={onThread} className="rounded px-1.5 hover:bg-slate-100 dark:hover:bg-slate-700">💬</button>}
               {!m.task_id && <button aria-label="Créer une tâche" title="Créer une tâche" onClick={onTask} className="rounded px-1.5 hover:bg-slate-100 dark:hover:bg-slate-700">✅</button>}
+              {!inThread && <button aria-label={m.pinned_at ? 'Désépingler' : 'Épingler en haut du canal'} title={m.pinned_at ? 'Désépingler' : 'Épingler en haut du canal'} onClick={pin} className="rounded px-1.5 hover:bg-slate-100 dark:hover:bg-slate-700">{m.pinned_at ? '📍' : '📌'}</button>}
               {mine && !m.poll && <button aria-label="Modifier" title="Modifier" onClick={() => setEditing(true)} className="rounded px-1.5 hover:bg-slate-100 dark:hover:bg-slate-700">✏️</button>}
               {mine && <button aria-label="Supprimer" title="Supprimer" onClick={remove} className="rounded px-1.5 hover:bg-slate-100 dark:hover:bg-slate-700">🗑️</button>}
             </>
           )}
         </div>
+      )}
+    </div>
+  )
+}
+
+// Messages épinglés : une consigne, un lien ou un code reste visible en haut du canal.
+function PinnedBar({ pinned, people }: { pinned: ChatMessage[]; people: Map<string, Profile> }) {
+  const [open, setOpen] = useState(false)
+  if (pinned.length === 0) return null
+  const sorted = [...pinned].sort((a, b) => (b.pinned_at ?? '').localeCompare(a.pinned_at ?? ''))
+  const preview = (m: ChatMessage) => (m.poll ? '📊 ' + m.poll.question : m.body).replace(/\s+/g, ' ')
+  const go = (id: string) => document.getElementById('msg-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  return (
+    <div className="border-b border-slate-200 bg-amber-50/60 px-4 py-2 text-sm dark:border-slate-800 dark:bg-amber-950/20" aria-label="Messages épinglés">
+      <button className="flex w-full items-center gap-2 text-left" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <span>📌</span>
+        <span className="min-w-0 flex-1 truncate"><b>{pinned.length > 1 ? `${pinned.length} messages épinglés` : 'Message épinglé'}</b>{!open && <span className="text-slate-500"> · {preview(sorted[0])}</span>}</span>
+        <span className="text-xs text-slate-400">{open ? 'Réduire' : 'Voir'}</span>
+      </button>
+      {open && (
+        <ul className="mt-2 flex max-h-48 flex-col gap-1 overflow-y-auto">
+          {sorted.map((m) => (
+            <li key={m.id}>
+              <button className="block w-full rounded-lg px-2 py-1 text-left hover:bg-amber-100/70 dark:hover:bg-amber-950/40" onClick={() => go(m.id)}>
+                <span className="text-xs text-slate-500">{people.get(m.author_id)?.first_name ?? 'Ancien membre'} · </span>
+                <span className="line-clamp-2">{preview(m)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   )

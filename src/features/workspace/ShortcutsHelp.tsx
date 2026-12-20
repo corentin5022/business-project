@@ -11,6 +11,7 @@ export default function ShortcutsHelp({ onClose }: { onClose: () => void }) {
         {GO_SHORTCUTS.map((s) => (
           <li key={s.key} className="flex items-center justify-between gap-2"><span>{s.label}</span><span className="flex items-center gap-1"><K>g</K><span className="text-xs text-slate-400">puis</span><K>{s.key}</K></span></li>
         ))}
+        <li className="flex items-center justify-between gap-2"><span>Nouvelle tâche</span><K>n</K></li>
         <li className="flex items-center justify-between gap-2"><span>Rechercher</span><K>Ctrl K</K></li>
         <li className="flex items-center justify-between gap-2"><span>Cette liste</span><K>?</K></li>
       </ul>

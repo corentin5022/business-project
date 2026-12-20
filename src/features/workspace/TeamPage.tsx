@@ -10,11 +10,14 @@ import { useMembers, type WorkspaceInfo } from '../../hooks/useData'
 import Avatar from '../../components/layout/Avatar'
 import { useTasks } from '../../hooks/useProjects'
 import { teamWorkload } from '../../lib/workload'
+import { useAbsences } from '../../hooks/useExtras'
+import { REASON_LABELS, dayKey, rangeLabel, upcomingAbsences } from '../../lib/absences'
 
 export default function TeamPage({ info }: { info: NonNullable<WorkspaceInfo> }) {
   const { data: members } = useMembers(info.workspace.id)
   const { session } = useAuth()
   const { data: allTasks = [] } = useTasks()
+  const { data: absences = [] } = useAbsences(info.workspace.id)
   const qc = useQueryClient()
   const isAdmin = info.role === 'admin'
   const [roleError, setRoleError] = useState<string | null>(null)
@@ -117,6 +120,8 @@ export default function TeamPage({ info }: { info: NonNullable<WorkspaceInfo> })
           const { rows, unassigned } = teamWorkload(allTasks, ids)
           const max = Math.max(1, ...rows.map((r) => r.open))
           const byId = new Map((members ?? []).map((m) => [m.user_id, m.profiles]))
+          const todayKey = dayKey(Date.now()), weekEnd = dayKey(Date.now() + 7 * 864e5)
+          const soon = upcomingAbsences(absences, todayKey).filter((a) => a.starts_on <= weekEnd)
           return (
             <>
               <ul className="mt-4 flex flex-col gap-3">
@@ -132,6 +137,7 @@ export default function TeamPage({ info }: { info: NonNullable<WorkspaceInfo> })
                             {r.open} ouverte{r.open > 1 ? 's' : ''}
                             {r.week > 0 && <span className="ml-1.5 text-amber-600 dark:text-amber-400">· {r.week} cette semaine</span>}
                             {r.late > 0 && <b className="ml-1.5 text-red-600 dark:text-red-400">· {r.late} en retard</b>}
+                            {(() => { const a = soon.find((x) => x.user_id === r.userId); return a ? <span className="ml-1.5 text-slate-500" title={rangeLabel(a)}>· 🌴 {REASON_LABELS[a.reason].toLowerCase()} {rangeLabel(a)}</span> : null })()}
                           </span>
                         </div>
                         <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700" role="img" aria-label={`${r.open} tâches ouvertes`}>

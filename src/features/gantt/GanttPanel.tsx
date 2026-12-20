@@ -7,6 +7,8 @@ import type { Dependency, Profile, Project, Task } from '../../lib/types'
 import { STATUSES, STATUS_LABELS } from '../../lib/labels'
 import { formatDate, formatDateTime, isOverdue } from '../../lib/dates'
 import GanttChart, { type ViewMode } from './GanttChart'
+import { useCalendarEvents } from '../../hooks/useCalendarEvents'
+import { dayKey } from '../../lib/absences'
 
 const STATUS_COLORS: Record<Task['status'], string> = {
   todo: '#64748b', in_progress: '#2563eb', in_review: '#d97706', done: '#16a34a',
@@ -29,6 +31,8 @@ export default function GanttPanel({ projects, tasks, deps, people, onOpenTask }
   const [view, setView] = useState<ViewMode>('Week')
   const [colorBy, setColorBy] = useState<'status' | 'assignee'>('status')
   const [message, setMessage] = useState<string | null>(null)
+  const { data: events = [] } = useCalendarEvents(projects[0]?.workspace_id)
+  const milestones = useMemo(() => events.filter((e) => e.is_milestone), [events])
 
   const memberColor = useMemo(() => new Map([...people.keys()].map((id, i) => [id, PALETTE[i % PALETTE.length]])), [people])
   const taskById = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks])
@@ -38,6 +42,10 @@ export default function GanttPanel({ projects, tasks, deps, people, onOpenTask }
   const { rows, undated } = useMemo(() => {
     const rows: GanttRow[] = []
     const undated: Task[] = []
+    for (const m of milestones) {
+      const d = dayKey(m.starts_at)
+      rows.push({ id: `m:${m.id}`, name: `◆ ${m.title}`, start: d, end: d, progress: 0, dependencies: [], color: '#d97706', custom_class: 'milestone' })
+    }
     for (const p of projects) {
       const mine = tasks.filter((t) => t.project_id === p.id)
       const done = mine.filter((t) => t.status === 'done').length
@@ -64,10 +72,17 @@ export default function GanttPanel({ projects, tasks, deps, people, onOpenTask }
       undated.push(...mine.filter((t) => !t.due_at && t.status !== 'done'))
     }
     return { rows, undated }
-  }, [projects, tasks, deps, colorBy, memberColor, taskById])
+  }, [projects, tasks, deps, colorBy, memberColor, taskById, milestones])
 
   function fillPopup(ctx: PopupContext) {
     const t = taskById.get(ctx.task.id)
+    const ms = ctx.task.id.startsWith('m:') ? milestones.find((x) => 'm:' + x.id === ctx.task.id) : null
+    if (ms) {
+      ctx.get_title().textContent = ms.title
+      ctx.get_subtitle().textContent = 'Jalon'
+      ctx.set_details(`Le ${esc(formatDate(dayKey(ms.starts_at)))}${ms.note ? '<br/>' + esc(ms.note) : ''}<br/><i>À modifier depuis le calendrier</i>`)
+      return
+    }
     if (!t) {
       const p = projectById.get(ctx.task.id.slice(2))
       ctx.get_title().textContent = p?.name ?? ''
@@ -92,7 +107,7 @@ export default function GanttPanel({ projects, tasks, deps, people, onOpenTask }
     setMessage(null)
     const t = taskById.get(id)
     const revert = () => qc.invalidateQueries({ queryKey: ['tasks'] })
-    if (!t || !t.due_at) { setMessage('Les lignes de projet ne se déplacent pas ici : modifie le projet.'); return revert() }
+    if (!t || !t.due_at) { setMessage(id.startsWith('m:') ? 'Un jalon se modifie depuis le calendrier (événement important).' : 'Les lignes de projet ne se déplacent pas ici : modifie le projet.'); return revert() }
     const newStart = ymd(start)
     const newEnd = ymd(end)
     // Règles de dépendance : un prérequis doit être fini avant le début de la tâche qui en dépend.

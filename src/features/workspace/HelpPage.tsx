@@ -59,6 +59,36 @@ export default function HelpPage({ info }: { info: NonNullable<WorkspaceInfo> })
         <Item title="Dupliquer un projet">
           <p>Sur la page d'un projet, <strong>« Dupliquer »</strong> copie sa structure (tâches, sous-tâches, dépendances) vers un nouveau projet, sans les dates ni les responsables : pratique pour repartir d'une même trame.</p>
         </Item>
+        <Item title="Absences et examens">
+          <p>Dans le <strong>Calendrier</strong>, <strong>« Mes absences »</strong> te permet d'indiquer quand tu es peu disponible (examens, stage, vacances). L'équipe le voit dans le calendrier, sur l'accueil et sur la page Équipe, et un avertissement apparaît quand on t'assigne une tâche dont la deadline tombe pendant une absence.</p>
+        </Item>
+        <Item title="Boîte à idées">
+          <p>Dans <strong>« Idées »</strong>, chacun propose une idée (nom du produit, cible, stratégie…) et l'équipe vote avec le pouce. <strong>« Retenir → tâche »</strong> transforme une idée en tâche du projet de ton choix.</p>
+        </Item>
+        <Item title="Je suis bloqué(e)">
+          <p>Dans une tâche, la section <strong>« Blocage »</strong> permet de dire ce qui t'empêche d'avancer. L'équipe est prévenue, la tâche porte une étiquette « Bloquée » et apparaît sur l'accueil jusqu'à ce que tu cliques sur « C'est débloqué ».</p>
+        </Item>
+        <Item title="Tâches répétées">
+          <p>Dans une tâche (avec une deadline), <strong>« Répéter »</strong> programme une récurrence : chaque semaine, toutes les 2 semaines ou chaque mois. Quand tu termines la tâche, la suivante est créée toute seule, avec les mêmes responsables.</p>
+        </Item>
+        <Item title="Ajouter une tâche en deux secondes">
+          <p>Tape <strong>n</strong> n'importe où (ou clique sur <strong>« Nouvelle tâche »</strong> dans le menu) : une petite fenêtre te demande le titre, le projet et la deadline.</p>
+        </Item>
+        <Item title="Me rappeler">
+          <p>Dans une tâche, <strong>« Me rappeler »</strong> programme une notification rien que pour toi : dans 1 h, demain 9 h ou à l'heure de ton choix.</p>
+        </Item>
+        <Item title="Épingler un message">
+          <p>Passe la souris sur un message du chat et clique sur <strong>📌</strong> : il reste affiché en haut du canal (une consigne, un lien, un code…).</p>
+        </Item>
+        <Item title="Jalons sur le Gantt">
+          <p>Dans le calendrier, quand tu crées un événement important, coche <strong>« Jalon »</strong> : il apparaît aussi sur le Gantt avec un ◆ (rendu du dossier, oral, dépôt…).</p>
+        </Item>
+        <Item title="Corbeille">
+          <p>Une tâche, une note ou un projet supprimé va dans la <strong>Corbeille</strong> (menu de gauche) pendant 30 jours. Tu peux le <strong>restaurer</strong> en un clic. Tu ne vois que ce que tu as supprimé, les administrateurs voient tout. Les messages d'un canal de projet supprimé ne sont pas récupérables.</p>
+        </Item>
+        <Item title="Bilan">
+          <p>La page <strong>« Bilan »</strong> résume le travail de l'équipe : tâches terminées, rendues dans les temps, deadlines repoussées, meilleure semaine. Sans classement individuel. Le bouton « Imprimer / PDF » en fait un document.</p>
+        </Item>
         <Item title="Raccourcis clavier">
           <p>Tape <strong>g</strong> puis une lettre pour aller quelque part (par exemple <strong>g</strong> puis <strong>t</strong> = Mes tâches). Tape <strong>?</strong> pour voir la liste. Ça ne marche pas quand tu écris dans un champ.</p>
         </Item>
