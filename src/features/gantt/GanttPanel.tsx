@@ -9,6 +9,8 @@ import { formatDate, formatDateTime, isOverdue } from '../../lib/dates'
 import GanttChart, { type ViewMode } from './GanttChart'
 import { useCalendarEvents } from '../../hooks/useCalendarEvents'
 import { dayKey } from '../../lib/absences'
+import { CirclePlus, Flag } from 'lucide-react'
+import GanttAddDialog, { type GanttAddMode } from './GanttAddDialog'
 
 const STATUS_COLORS: Record<Task['status'], string> = {
   todo: '#64748b', in_progress: '#2563eb', in_review: '#d97706', done: '#16a34a',
@@ -31,6 +33,7 @@ export default function GanttPanel({ projects, tasks, deps, people, onOpenTask }
   const [view, setView] = useState<ViewMode>('Week')
   const [colorBy, setColorBy] = useState<'status' | 'assignee'>('status')
   const [message, setMessage] = useState<string | null>(null)
+  const [adding, setAdding] = useState<GanttAddMode | null>(null)
   const { data: events = [] } = useCalendarEvents(projects[0]?.workspace_id)
   const milestones = useMemo(() => events.filter((e) => e.is_milestone), [events])
 
@@ -144,6 +147,12 @@ export default function GanttPanel({ projects, tasks, deps, people, onOpenTask }
         <span className="ml-4 text-sm text-slate-500">Couleur</span>
         <button className={btn(colorBy === 'status')} aria-pressed={colorBy === 'status'} onClick={() => setColorBy('status')}>par statut</button>
         <button className={btn(colorBy === 'assignee')} aria-pressed={colorBy === 'assignee'} onClick={() => setColorBy('assignee')}>par responsable</button>
+        {projects.length > 0 && (
+          <span className="ml-auto flex gap-2">
+            <button className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700" onClick={() => setAdding('part')}><CirclePlus size={15} />Partie</button>
+            <button className="flex items-center gap-1.5 rounded-lg border border-amber-500 px-3 py-1.5 text-sm font-medium text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-500/10" onClick={() => setAdding('milestone')}><Flag size={15} />Jalon</button>
+          </span>
+        )}
       </div>
       <div className="mb-3 flex flex-wrap gap-3 text-xs text-slate-600 dark:text-slate-300">
         {colorBy === 'status'
@@ -155,6 +164,8 @@ export default function GanttPanel({ projects, tasks, deps, people, onOpenTask }
 
       <GanttChart rows={rows} viewMode={view} fillPopup={fillPopup} onDateChange={onDateChange}
         onOpen={(id) => { const t = taskById.get(id); if (t) onOpenTask(t) }} />
+
+      {adding && <GanttAddDialog mode={adding} projects={projects} tasks={tasks} people={people} workspaceId={projects[0].workspace_id} onClose={() => setAdding(null)} />}
 
       {undated.length > 0 && (
         <p className="mt-3 text-sm text-slate-500">

@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  CalendarDays, CheckSquare, ChartGantt, FileText, FolderOpen, House, LogOut, Menu, MessageSquare, Moon, Newspaper, Plus, Search, Sun, UserCircle, Users, X, CircleHelp, Lightbulb, ChartColumn, Trash2,
+  CalendarDays, CheckSquare, ChartGantt, FileText, FolderOpen, House, LogOut, Menu, MessageSquare, Moon, Newspaper, Plus, Search, Sun, UserCircle, Users, X, CircleHelp, Lightbulb, ChartColumn, Trash2, BookCheck,
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useTheme } from '../../hooks/useTheme'
@@ -109,6 +109,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
         <NavLink to="/notes" className={navCls}><FileText size={17} />Notes</NavLink>
         <NavLink to="/fichiers" className={navCls}><FolderOpen size={17} />Fichiers</NavLink>
         <NavLink to="/idees" className={navCls}><Lightbulb size={17} />Idées</NavLink>
+        <NavLink to="/dossier" className={navCls}><BookCheck size={17} />Dossier BP</NavLink>
       </nav>
 
       <div className="mb-1 mt-5 flex items-center justify-between px-2.5">

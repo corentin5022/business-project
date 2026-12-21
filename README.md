@@ -4,7 +4,7 @@ L'espace de travail de l'équipe, inspiré de Microsoft Teams, avec une vraie ge
 
 - **Site / appli téléphone** : https://business-project-two-pi.vercel.app
 - **Appli de bureau** : Windows (`.exe`) et Mac (`.dmg`), même code que le site.
-- Pensé pour 5-6 personnes, jusqu'à fin avril 2027.
+- Pensé pour 5 personnes, du 4 janvier à la soutenance du 17 février 2027.
 
 > Il faut **internet** : il n'y a pas de mode hors ligne. Si la connexion tombe, un bandeau rouge l'indique.
 

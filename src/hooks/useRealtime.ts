@@ -6,7 +6,7 @@ const TABLES = [
   'files', 'file_folders', 'calendar_events', 'notes', 'canva_links', 'projects', 'project_members', 'tasks', 'task_assignees', 'task_dependencies',
   'subtasks', 'task_comments', 'task_deadline_history',
   'channels', 'channel_follows', 'messages', 'message_reactions', 'polls', 'poll_options', 'poll_votes',
-  'absences', 'ideas', 'idea_votes', 'reminders', 'trash',
+  'absences', 'ideas', 'idea_votes', 'reminders', 'trash', 'bp_data', 'bp_questions',
 ]
 const STABLE = ['schedule', 'profile', 'workspace', 'members', 'note-doc']
 

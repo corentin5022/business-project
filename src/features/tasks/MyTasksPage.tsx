@@ -6,6 +6,7 @@ import { useMembers, type WorkspaceInfo } from '../../hooks/useData'
 import { useAuth } from '../auth/AuthProvider'
 import TaskDialog from './TaskDialog'
 import TaskRow from './TaskRow'
+import QuickTaskBar from './QuickTaskBar'
 import { PageHeader } from '../../components/ui'
 
 export default function MyTasksPage({ info }: { info: NonNullable<WorkspaceInfo> }) {
@@ -19,6 +20,7 @@ export default function MyTasksPage({ info }: { info: NonNullable<WorkspaceInfo>
   const [showDone, setShowDone] = useState(false)
 
   const people = useMemo(() => new Map<string, Profile>((members ?? []).flatMap((m) => (m.profiles ? [[m.user_id, m.profiles] as [string, Profile]] : []))), [members])
+  const list = useMemo(() => [...people.values()].map((p) => ({ id: p.id, name: p.first_name })), [people])
   const mine = tasks.filter((t) => t.task_assignees.some((a) => a.user_id === uid) && (showDone || t.status !== 'done'))
     .sort((a, b) => (a.due_at ? new Date(a.due_at).getTime() : Infinity) - (b.due_at ? new Date(b.due_at).getTime() : Infinity))
 
@@ -35,6 +37,7 @@ export default function MyTasksPage({ info }: { info: NonNullable<WorkspaceInfo>
     <div className="max-w-3xl">
       <PageHeader title="Mes tâches" subtitle="Tout ce qui t'est assigné, du plus urgent au plus lointain."
         actions={<label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600 dark:text-slate-300"><input type="checkbox" className="h-4 w-4 accent-indigo-600" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} />Afficher les tâches faites</label>} />
+      <QuickTaskBar projects={projects} people={list} uid={uid} />
       {mine.length === 0 && <p className="card p-8 text-center text-slate-500">Aucune tâche ne t'est assignée. 🎉</p>}
       {groups.map(([label, list]) => list.length > 0 && (
         <section key={label} className="mb-5">

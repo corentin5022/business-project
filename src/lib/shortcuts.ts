@@ -10,6 +10,7 @@ export const GO_SHORTCUTS: { key: string; to: string; label: string }[] = [
   { key: 'f', to: '/fichiers', label: 'Fichiers' },
   { key: 'e', to: '/equipe', label: 'Équipe' },
   { key: 'i', to: '/idees', label: 'Boîte à idées' },
+  { key: 'd', to: '/dossier', label: 'Dossier Business Plan' },
   { key: 'b', to: '/bilan', label: 'Bilan' },
   { key: 'r', to: '/corbeille', label: 'Corbeille' },
   { key: 'u', to: '/profil', label: 'Mon profil' },

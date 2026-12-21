@@ -26,6 +26,7 @@ const NotificationsPage = lazyRetry(() => import('./features/notifications/Notif
 const PreferencesPage = lazyRetry(() => import('./features/notifications/PreferencesPage'))
 const HelpPage = lazyRetry(() => import('./features/workspace/HelpPage'))
 const IdeasPage = lazyRetry(() => import('./features/ideas/IdeasPage'))
+const DossierPage = lazyRetry(() => import('./features/dossier/DossierPage'))
 const ReportPage = lazyRetry(() => import('./features/workspace/ReportPage'))
 const TrashPage = lazyRetry(() => import('./features/workspace/TrashPage'))
 
@@ -64,6 +65,7 @@ function Protected() {
         <Route path="projets/:projectId" element={<ProjectPage info={info} />} />
         <Route path="aide" element={<HelpPage info={info} />} />
         <Route path="idees" element={<IdeasPage info={info} />} />
+        <Route path="dossier" element={<DossierPage info={info} />} />
         <Route path="bilan" element={<ReportPage info={info} />} />
         <Route path="corbeille" element={<TrashPage info={info} />} />
         <Route path="profil" element={<ProfilePage />} />

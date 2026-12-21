@@ -67,7 +67,7 @@ export default function AuthPage() {
           </ul>
         </div>
         <div aria-hidden className="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-white/10 blur-2xl" />
-        <p className="text-sm text-indigo-200">Ensemble jusqu'à fin avril 2027.</p>
+        <p className="text-sm text-indigo-200">Ensemble, du 4 janvier à la soutenance du 17 février 2027.</p>
       </aside>
       <main className="flex items-center justify-center p-6">
         <form onSubmit={submit} className="flex w-full max-w-sm flex-col gap-3">

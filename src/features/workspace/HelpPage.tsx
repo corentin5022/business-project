@@ -86,6 +86,22 @@ export default function HelpPage({ info }: { info: NonNullable<WorkspaceInfo> })
         <Item title="Corbeille">
           <p>Une tâche, une note ou un projet supprimé va dans la <strong>Corbeille</strong> (menu de gauche) pendant 30 jours. Tu peux le <strong>restaurer</strong> en un clic. Tu ne vois que ce que tu as supprimé, les administrateurs voient tout. Les messages d'un canal de projet supprimé ne sont pas récupérables.</p>
         </Item>
+        <Item title="Créer et assigner une tâche rapidement">
+          <p>Dans <strong>« Mes tâches »</strong>, la barre du haut crée une tâche en quelques secondes : tape le titre, choisis le projet, clique sur <strong>Demain</strong>, <strong>Vendredi</strong>… pour la deadline, puis sur les prénoms de ceux qui s'en occupent. <strong>Entrée</strong> pour créer ; le projet et les responsables restent choisis pour en enchaîner plusieurs. La touche <strong>n</strong> ouvre le même formulaire depuis n'importe où.</p>
+        </Item>
+        <Item title="Ajouter une partie ou un jalon dans le Gantt">
+          <p>Sur la page <strong>Gantt</strong>, le bouton <strong>« Partie »</strong> ajoute une barre (nom, début, fin, responsables, et « commence après » pour la relier à une autre). Le bouton <strong>« Jalon »</strong> pose une date clé (un rendu, un oral) qui apparaît aussi dans le calendrier.</p>
+        </Item>
+        <Item title="Dossier Business Plan">
+          <p>La page <strong>« Dossier BP »</strong> réunit tout pour préparer le rendu écrit (10 février) et la soutenance (17 février) :</p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li><strong>Échéances</strong> : compte à rebours, checklists des consignes (32 pages, police, sommaire…) et le <strong>modèle de projet</strong> qui crée les tâches du dossier d'un clic.</li>
+            <li><strong>Auto-évaluation</strong> : la grille de l'école, critère par critère. On voit le total sur 200, la note sur 20 et où gagner des points.</li>
+            <li><strong>Carte d'identité</strong> et <strong>Chiffres clés</strong> : les infos du projet, remplies à plusieurs, qui s'enregistrent toutes seules.</li>
+            <li><strong>Questions du jury</strong> : les questions probables et les réponses préparées.</li>
+            <li><strong>Répétition d'oral</strong> : un chrono de 20 minutes qui montre qui parle combien de temps.</li>
+          </ul>
+        </Item>
         <Item title="Bilan">
           <p>La page <strong>« Bilan »</strong> résume le travail de l'équipe : tâches terminées, rendues dans les temps, deadlines repoussées, meilleure semaine. Sans classement individuel. Le bouton « Imprimer / PDF » en fait un document.</p>
         </Item>

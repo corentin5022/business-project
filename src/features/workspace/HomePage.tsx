@@ -23,6 +23,7 @@ import { useAbsences } from '../../hooks/useExtras'
 import { REASON_LABELS, dayKey as absDay, rangeLabel, upcomingAbsences } from '../../lib/absences'
 import { ActivityRow } from './ActivityPage'
 import { slotDay, slotDayLabel, slotTime } from '../../lib/schedule'
+import { BP_DATES, countdownLabel, daysUntil } from '../../lib/bp'
 import { Empty, HealthBadge, PageHeader, ProgressBar, Section, Stat } from '../../components/ui'
 
 const TZ = 'Europe/Paris'
@@ -89,6 +90,20 @@ export default function HomePage({ info }: { info: NonNullable<WorkspaceInfo> })
           Aucune sauvegarde récente de l’espace. <span className="font-medium underline">Ouvre « Équipe » pour en faire une.</span>
         </Link>
       )}
+
+      {(() => {
+        const w = daysUntil(BP_DATES.written), s = daysUntil(BP_DATES.defense)
+        if (s < 0) return null
+        const next = w >= 0 ? { label: 'rendu écrit', d: w } : { label: 'soutenance', d: s }
+        const tone = next.d <= 3 ? 'bg-red-50 text-red-800 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-200' : 'bg-indigo-50 text-indigo-800 hover:bg-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-200'
+        return (
+          <Link to="/dossier" className={'mb-4 flex flex-wrap items-center gap-x-3 rounded-xl px-4 py-3 text-sm ' + tone}>
+            <span className="tnum text-lg font-bold">{next.d === 0 ? 'Aujourd’hui' : `J-${next.d}`}</span>
+            <span>avant le <b>{next.label}</b> ({countdownLabel(next.d)}){w >= 0 && s >= 0 ? <> · soutenance dans {s} jours</> : null}</span>
+            <span className="ml-auto font-medium underline">Ouvrir le dossier</span>
+          </Link>
+        )
+      })()}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="En retard" value={d.late.length} tone={d.late.length ? 'red' : 'green'} icon={<AlertTriangle size={14} />} hint={d.late.length ? `${d.late.length - d.lateOthers.length} à toi · ${d.lateOthers.length} équipe` : 'Rien en retard'} />
