@@ -83,6 +83,15 @@ export default function HelpPage({ info }: { info: NonNullable<WorkspaceInfo> })
         <Item title="Le menu et les onglets">
           <p>Le menu s’ouvre en cliquant sur le <strong>logo</strong> en haut à gauche. Certaines pages sont rangées en onglets : <strong>Actualité</strong> avec Accueil, <strong>Gantt</strong> avec Calendrier, <strong>Idées</strong> avec Chat, <strong>Notes</strong> avec Fichiers, <strong>Bilan</strong> et <strong>Corbeille</strong> avec Équipe. Le <strong>Dossier BP</strong> est un onglet du projet « Business Project ».</p>
         </Item>
+        <Item title="Répartir les tâches">
+          <p>Dans un projet, l’onglet <strong>« Répartir »</strong> liste les tâches ouvertes : un clic sur un prénom attribue la tâche, un second clic la retire. Le compteur en haut montre la charge de chacun.</p>
+        </Item>
+        <Item title="Compte rendu de réunion">
+          <p>Dans <strong>Notes</strong> (ou l’onglet Notes d’un projet), le bouton <strong>« Compte rendu de réunion »</strong> demande les présents, les décisions et les actions. Il crée la note, et chaque action devient une tâche, attribuée et datée.</p>
+        </Item>
+        <Item title="Être prévenu de l’Actualité">
+          <p>Tu reçois une notification quand un collègue publie, ou commente une publication à toi (ou que tu as commentée). Tu peux la couper dans les préférences de notifications.</p>
+        </Item>
         <Item title="Jalons sur le Gantt">
           <p>Dans le calendrier, quand tu crées un événement important, coche <strong>« Jalon »</strong> : il apparaît aussi sur le Gantt avec un ◆ (rendu du dossier, oral, dépôt…).</p>
         </Item>

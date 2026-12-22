@@ -2,6 +2,7 @@ export type NotifType =
   | 'reminder_7d' | 'reminder_48h' | 'reminder_day_of'
   | 'task_assigned' | 'deadline_changed' | 'task_comment' | 'mention'
   | 'channel_message' | 'file_uploaded' | 'daily_digest' | 'task_blocked' | 'personal_reminder'
+  | 'feed_post' | 'feed_comment'
 
 export type Channels = { in_app: boolean; desktop: boolean; email: boolean; push: boolean }
 
@@ -20,6 +21,8 @@ export const NOTIF_TYPES: { type: NotifType; label: string; hint: string }[] = [
   { type: 'file_uploaded', label: 'Nouveau fichier déposé', hint: 'Disponible avec les fichiers' },
   { type: 'task_blocked', label: 'Collègue bloqué sur une tâche', hint: 'Quand quelqu’un signale « je suis bloqué »' },
   { type: 'personal_reminder', label: 'Mes rappels personnels', hint: 'Les « rappelle-moi » que je programme' },
+  { type: 'feed_post', label: 'Nouvelle publication dans l’Actualité', hint: 'Quand un collègue publie' },
+  { type: 'feed_comment', label: 'Commentaire sur une publication', hint: 'La tienne, ou une que tu as commentée' },
   { type: 'daily_digest', label: 'Récapitulatif quotidien', hint: 'Email : tâches de la semaine' },
 ]
 

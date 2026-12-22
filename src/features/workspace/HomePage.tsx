@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { Suspense, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, CalendarCheck, CalendarRange, Gauge } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
@@ -12,7 +12,7 @@ import { isOverdue, timeAgo } from '../../lib/dates'
 import { projectStats } from '../../lib/health'
 import type { Profile, Task } from '../../lib/types'
 import { useAuth } from '../auth/AuthProvider'
-import TaskDialog from '../tasks/TaskDialog'
+import { lazyRetry } from '../../lib/lazyRetry'
 import TaskRow from '../tasks/TaskRow'
 import FileLink from '../files/FileLink'
 import Avatar from '../../components/layout/Avatar'
@@ -21,10 +21,12 @@ import { useCalendarEvents } from '../../hooks/useCalendarEvents'
 import { useActivity } from '../../hooks/useActivity'
 import { useAbsences } from '../../hooks/useExtras'
 import { REASON_LABELS, dayKey as absDay, rangeLabel, upcomingAbsences } from '../../lib/absences'
-import { ActivityRow } from './ActivityPage'
+import ActivityRow from './ActivityRow'
 import { slotDay, slotDayLabel, slotTime } from '../../lib/schedule'
 import { BP_DATES, countdownLabel, daysUntil } from '../../lib/bp'
 import { Empty, HealthBadge, PageHeader, ProgressBar, Section, Stat } from '../../components/ui'
+
+const TaskDialog = lazyRetry(() => import('../tasks/TaskDialog'))
 
 const TZ = 'Europe/Paris'
 const dayKey = (d: Date | string | number) => new Date(d).toLocaleDateString('sv-SE', { timeZone: TZ })
@@ -242,7 +244,7 @@ export default function HomePage({ info }: { info: NonNullable<WorkspaceInfo> })
           </Section>
         </div>
       </div>
-      {open && <TaskDialog taskId={open.id} projectId={open.project_id} people={people} onClose={() => setOpen(null)} />}
+      {open && <Suspense fallback={null}><TaskDialog taskId={open.id} projectId={open.project_id} people={people} onClose={() => setOpen(null)} /></Suspense>}
     </div>
   )
 }

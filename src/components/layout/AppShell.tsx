@@ -10,8 +10,7 @@ import { useOnline } from '../../hooks/useOnline'
 import { useProfile, type WorkspaceInfo } from '../../hooks/useData'
 import { useProjects, useTasks } from '../../hooks/useProjects'
 import { useRealtimeSync } from '../../hooks/useRealtime'
-import ProjectFormModal from '../../features/projects/ProjectFormModal'
-import ProjectActionsModal from '../../features/projects/ProjectActionsModal'
+import { lazyRetry } from '../../lib/lazyRetry'
 import NotificationBell from './NotificationBell'
 import { useNotificationListener } from '../../hooks/useNotifications'
 import Avatar from './Avatar'
@@ -22,9 +21,12 @@ import ErrorBoundary from '../ErrorBoundary'
 import WriteErrorToast from '../WriteErrorToast'
 import WelcomeTour from '../../features/workspace/WelcomeTour'
 import { projectStats } from '../../lib/health'
-import ShortcutsHelp from '../../features/workspace/ShortcutsHelp'
-import QuickAddTask from '../../features/tasks/QuickAddTask'
 import { goTarget, isTyping } from '../../lib/shortcuts'
+
+const ProjectFormModal = lazyRetry(() => import('../../features/projects/ProjectFormModal'))
+const ProjectActionsModal = lazyRetry(() => import('../../features/projects/ProjectActionsModal'))
+const ShortcutsHelp = lazyRetry(() => import('../../features/workspace/ShortcutsHelp'))
+const QuickAddTask = lazyRetry(() => import('../../features/tasks/QuickAddTask'))
 
 const navCls = ({ isActive }: { isActive: boolean }) =>
   'group relative flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors ' +
@@ -124,7 +126,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
 
       <div className="mb-1 mt-5 flex items-center justify-between px-2.5">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Projets</p>
-        <button onClick={() => setCreating(true)} aria-label="Nouveau projet" title="Nouveau projet" className="-mr-1 flex h-6 w-6 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"><Plus size={16} /></button>
+        <button onClick={() => { setMenuOpen(false); setCreating(true) }} aria-label="Nouveau projet" title="Nouveau projet" className="-mr-1 flex h-6 w-6 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"><Plus size={16} /></button>
       </div>
       <nav className="flex flex-col gap-0.5" aria-label="Projets">
         {projects.map((p) => {
@@ -136,7 +138,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
               <span className="truncate">{p.name}</span>
               {s && s.overdue > 0 && <span title={`${s.overdue} en retard`} className="tnum ml-auto rounded-full bg-red-100 px-1.5 text-[11px] font-semibold text-red-700 dark:bg-red-500/20 dark:text-red-300">{s.overdue}</span>}
             </NavLink>
-            <button type="button" onClick={() => setManaged(p.id)} aria-label={`Archiver ou supprimer ${p.name}`} title="Archiver ou supprimer" className="absolute right-1 rounded-md p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700 focus:opacity-100 md:opacity-0 md:group-hover:opacity-100 dark:hover:bg-white/10 dark:hover:text-white"><MoreHorizontal size={15} /></button>
+            <button type="button" onClick={() => { setMenuOpen(false); setManaged(p.id) }} aria-label={`Archiver ou supprimer ${p.name}`} title="Archiver ou supprimer" className="absolute right-1 rounded-md p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700 focus:opacity-100 md:opacity-0 md:group-hover:opacity-100 dark:hover:bg-white/10 dark:hover:text-white"><MoreHorizontal size={15} /></button>
             </div>
           )
         })}
@@ -231,6 +233,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
 
       <WriteErrorToast />
       <WelcomeTour />
+      <Suspense fallback={null}>
       {(() => {
         const p = everyProject.find((x) => x.id === managed)
         return p ? <ProjectActionsModal key={p.id} project={p} isAdmin={info.role === 'admin'} onClose={() => setManaged(null)} /> : null
@@ -242,6 +245,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
         <ProjectFormModal workspaceId={info.workspace.id} onClose={() => setCreating(false)}
           onSaved={(id) => navigate(`/projets/${id}`)} />
       )}
+      </Suspense>
     </div>
   )
 }

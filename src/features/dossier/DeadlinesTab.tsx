@@ -77,7 +77,7 @@ export default function DeadlinesTab({ ws, uid, check, save }: {
     try {
       const id = await createBpProject(ws, uid, target)
       await Promise.all([qc.invalidateQueries({ queryKey: ['projects'] }), qc.invalidateQueries({ queryKey: ['tasks'] }), qc.invalidateQueries({ queryKey: ['calendar-events'] }), qc.invalidateQueries({ queryKey: ['deps'] })])
-      nav(`/projets/${id}?onglet=liste`)
+      nav(`/projets/${id}?onglet=repartir`)
     } catch (e) { setError(frenchError((e as Error).message)) }
     setBusy(false)
   }

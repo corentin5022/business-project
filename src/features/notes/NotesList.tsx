@@ -1,22 +1,27 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { frenchError } from '../../lib/errors'
 import { timeAgo } from '../../lib/dates'
 import type { NoteRow, Profile } from '../../lib/types'
-import { primaryBtn } from '../../lib/ui'
+import { ghostBtn, primaryBtn } from '../../lib/ui'
 import { useAuth } from '../auth/AuthProvider'
 
+const MeetingModal = lazy(() => import('./MeetingModal')) // chargé seulement à l'ouverture
+
 // Cartes de notes + bouton « Nouvelle note » (pour un projet, ou « Général » si projectId = null).
-export default function NotesList({ workspaceId, projectId, notes, people }: {
+export default function NotesList({ workspaceId, projectId, notes, people, meeting }: {
   workspaceId: string
   projectId: string | null
   notes: NoteRow[]
   people: Map<string, Profile>
+  /** affiche aussi le bouton « Compte rendu de réunion » */
+  meeting?: boolean
 }) {
   const { session } = useAuth()
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
+  const [minutes, setMinutes] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   async function create() {
@@ -32,6 +37,8 @@ export default function NotesList({ workspaceId, projectId, notes, people }: {
   return (
     <div>
       <button className={primaryBtn + ' !px-3 !py-1.5 text-sm'} onClick={create} disabled={busy}>+ Nouvelle note</button>
+      {meeting && <button className={ghostBtn + ' ml-2 !px-3 !py-1.5'} onClick={() => setMinutes(true)}>📋 Compte rendu de réunion</button>}
+      {minutes && <Suspense fallback={null}><MeetingModal workspaceId={workspaceId} projectId={projectId} people={people} onClose={() => setMinutes(false)} /></Suspense>}
       {error && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
       {notes.length === 0 && <p className="mt-3 text-sm text-slate-400">Aucune note pour l'instant.</p>}
       <ul className="mt-3 grid gap-3 sm:grid-cols-2">

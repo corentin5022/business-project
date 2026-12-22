@@ -27,7 +27,7 @@ export default function NotesPage({ info }: { info: NonNullable<WorkspaceInfo> }
 
       <section className="mt-5 rounded-2xl bg-white p-5 shadow-sm dark:bg-slate-800">
         <h2 className="mb-3 font-medium">Général</h2>
-        <NotesList workspaceId={ws} projectId={null} notes={shown.filter((n) => !n.project_id)} people={people} />
+        <NotesList workspaceId={ws} projectId={null} meeting notes={shown.filter((n) => !n.project_id)} people={people} />
       </section>
       {projects.map((p) => (
         <section key={p.id} className="mt-4 rounded-2xl bg-white p-5 shadow-sm dark:bg-slate-800">
