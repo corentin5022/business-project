@@ -16,6 +16,8 @@ import Avatar from './Avatar'
 import { useUnread } from '../../hooks/useChat'
 import { Logo, Ring } from '../ui'
 import InstallBanner from '../InstallBanner'
+import ErrorBoundary from '../ErrorBoundary'
+import WriteErrorToast from '../WriteErrorToast'
 import WelcomeTour from '../../features/workspace/WelcomeTour'
 import { projectStats } from '../../lib/health'
 import ShortcutsHelp from '../../features/workspace/ShortcutsHelp'
@@ -176,7 +178,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
             Connexion internet perdue. L'appli a besoin d'internet : elle reprendra dès le retour du réseau.
           </div>
         )}
-        <main className="min-w-0 flex-1 p-4 md:p-8" style={{ paddingBottom: 'calc(var(--bottom-bar) + 1rem)' }}>{!location.pathname.startsWith('/chat') && <InstallBanner />}<Suspense fallback={<p className="text-sm text-slate-400" role="status">Chargement…</p>}><Outlet /></Suspense></main>
+        <main className="min-w-0 flex-1 p-4 md:p-8" style={{ paddingBottom: 'calc(var(--bottom-bar) + 1rem)' }}>{!location.pathname.startsWith('/chat') && <InstallBanner />}<ErrorBoundary key={location.pathname}><Suspense fallback={<p className="text-sm text-slate-400" role="status">Chargement…</p>}><Outlet /></Suspense></ErrorBoundary></main>
       </div>
 
       {/* Barre du bas sur téléphone */}
@@ -189,6 +191,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
         <button onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu" aria-expanded={menuOpen} className="flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400"><Menu size={21} />Menu</button>
       </nav>
 
+      <WriteErrorToast />
       <WelcomeTour />
       {shortcutsOpen && <ShortcutsHelp onClose={() => setShortcutsOpen(false)} />}
       {quickAdd && <QuickAddTask projects={projects} defaultProject={location.pathname.match(/^\/projets\/([^/]+)/)?.[1]} onClose={() => setQuickAdd(false)} />}

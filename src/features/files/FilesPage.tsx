@@ -6,7 +6,7 @@ import { useProjects } from '../../hooks/useProjects'
 import { useFiles } from '../../hooks/useFiles'
 import { useFolders } from '../../hooks/useFolders'
 import { compressImage, compressionEnabled, isCompressibleImage, setCompressionEnabled, zipBlob } from '../../lib/compress'
-import { deleteFile, fetchFileBlob, formatSize, getDriveQuota, replaceFile, saveBlob, uploadFile } from '../../lib/drive'
+import { deleteFile, fetchFileBlob, formatSize, getDriveQuota, LINK_MIME, replaceFile, saveBlob, uploadFile } from '../../lib/drive'
 import { frenchError } from '../../lib/errors'
 import type { FileRow, Profile } from '../../lib/types'
 import { useAuth } from '../auth/AuthProvider'
@@ -54,6 +54,13 @@ export default function FilesPage({ info }: { info: NonNullable<WorkspaceInfo> }
       } finally { setBusy(null); await refresh() }
       setNotice(`${done} fichier${done > 1 ? 's' : ''} envoyé${done > 1 ? 's' : ''}${saved > 0 ? ` · compression : −${formatSize(saved)}` : ''}.`)
     }),
+    addLink: (name, url, loc) => run(async () => {
+      if (loc.area !== 'general' && loc.area !== 'project') return
+      const { error: e } = await supabase.from('files').insert({ workspace_id: ws, project_id: loc.area === 'project' ? loc.projectId : null, folder_id: loc.folderId, name, url, mime_type: LINK_MIME, uploaded_by: uid })
+      if (e) throw e
+      await refresh()
+      setNotice(`Lien « ${name} » ajouté.`)
+    }),
     newFolder: (name, loc) => run(async () => {
       if (loc.area !== 'general' && loc.area !== 'project') return
       const { error: e } = await supabase.from('file_folders').insert({ workspace_id: ws, project_id: loc.area === 'project' ? loc.projectId : null, parent_id: loc.folderId, name, created_by: uid })
@@ -70,7 +77,11 @@ export default function FilesPage({ info }: { info: NonNullable<WorkspaceInfo> }
     }),
     renameFile: (id, name) => run(async () => { const { error: e } = await supabase.from('files').update({ name }).eq('id', id); if (e) throw e; await refresh() }),
     removeFiles: (ids) => run(async () => {
-      if (!confirm(ids.length === 1 ? 'Supprimer ce fichier ? Il ira dans la corbeille du Drive du groupe.' : `Supprimer ces ${ids.length} fichiers ? Ils iront dans la corbeille du Drive du groupe.`)) return
+      const onlyLinks = ids.every((id) => files.find((f) => f.id === id)?.url)
+      const question = onlyLinks
+        ? (ids.length === 1 ? 'Retirer ce lien ?' : `Retirer ces ${ids.length} liens ?`)
+        : ids.length === 1 ? 'Supprimer ce fichier ? Il ira dans la corbeille du Drive du groupe.' : `Supprimer ces ${ids.length} éléments ? Les fichiers iront dans la corbeille du Drive du groupe.`
+      if (!confirm(question)) return
       try { for (const id of ids) await deleteFile(id) } finally { await refresh() }
     }),
     compressFile: (f: FileRow) => run(async () => {

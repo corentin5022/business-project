@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
@@ -24,6 +25,16 @@ export default function TeamPage({ info }: { info: NonNullable<WorkspaceInfo> })
   const [busyId, setBusyId] = useState<string | null>(null)
   const backups = useQuery({ queryKey: ['backups', info.workspace.id], queryFn: () => listBackups(info.workspace.id), enabled: isAdmin, retry: false })
   const [saving, setSaving] = useState(false)
+  const push = useQuery({
+    queryKey: ['push-members', info.workspace.id],
+    staleTime: 0,
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('push_members', { ws: info.workspace.id })
+      if (error) throw error
+      return new Set(data as string[])
+    },
+  })
   const [backupError, setBackupError] = useState<string | null>(null)
   const [code, setCode] = useState<string | null>(null)
   const [resto, setResto] = useState<{ id: string; preview: RestoreResult | null; busy: boolean; done: RestoreResult | null } | null>(null)
@@ -153,6 +164,23 @@ export default function TeamPage({ info }: { info: NonNullable<WorkspaceInfo> })
           )
         })()}
       </section>
+
+      {push.data && (
+        <section className="mt-6 rounded-2xl bg-white p-5 shadow dark:bg-slate-800" aria-labelledby="notif-titre">
+          <h2 id="notif-titre" className="font-medium">Notifications sur téléphone</h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Qui sera prévenu même quand l’appli est fermée. <Link className="text-indigo-600 underline dark:text-indigo-300" to="/notifications/preferences">Activer les miennes et faire un test</Link></p>
+          <ul className="mt-3 flex flex-col gap-1.5 text-sm">
+            {members?.map((m) => (
+              <li key={m.user_id} className="flex items-center gap-2">
+                <span className="min-w-0 flex-1 truncate">{m.profiles?.first_name} {m.profiles?.last_name}</span>
+                {push.data.has(m.user_id)
+                  ? <span className="shrink-0 text-emerald-600 dark:text-emerald-400">✓ activées</span>
+                  : <span className="shrink-0 text-amber-600 dark:text-amber-400">pas encore</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="mt-6 rounded-2xl bg-white p-5 shadow dark:bg-slate-800">
         <h2 className="font-medium">Stockage et archive</h2>

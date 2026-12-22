@@ -26,7 +26,7 @@ export type UploadResult = { file: { id: string; name: string; mime_type: string
 export async function uploadFile(file: File, t: UploadTarget): Promise<UploadResult> {
   const prepared = await prepareForUpload(file, MAX_FILE_MB * 1024 * 1024)
   const f = prepared.file
-  if (f.size > MAX_FILE_MB * 1024 * 1024) throw new Error(`« ${file.name} » dépasse ${MAX_FILE_MB} Mo, même compressé.`)
+  if (f.size > MAX_FILE_MB * 1024 * 1024) throw new Error(`« ${file.name} » dépasse ${MAX_FILE_MB} Mo, même compressé. Mets-le sur Google Drive ou Canva, puis utilise « Ajouter un lien » dans la page Fichiers.`)
   const form = new FormData()
   form.append('file', f)
   if (t.workspaceId) form.append('workspace_id', t.workspaceId)
@@ -83,6 +83,7 @@ export function formatSize(n: number): string {
 
 export function fileIcon(mime: string | null, name: string): string {
   const n = name.toLowerCase()
+  if (mime === LINK_MIME) return '🔗'
   if (isImage(mime)) return '🖼️'
   if (mime === 'application/pdf' || n.endsWith('.pdf')) return '📕'
   if (/\.(docx?|odt|rtf)$/.test(n)) return '📘'
@@ -92,6 +93,20 @@ export function fileIcon(mime: string | null, name: string): string {
   if (mime?.startsWith('video/')) return '🎞️'
   if (mime?.startsWith('audio/')) return '🎵'
   return '📄'
+}
+
+// Un lien se range comme un fichier, mais n'occupe pas de place.
+export const LINK_MIME = 'text/uri-list'
+export const sizeLabel = (f: { url?: string | null; size_bytes: number }) => (f.url ? 'Lien' : formatSize(f.size_bytes))
+
+// « docs.google.com/… » → « https://docs.google.com/… » ; null si ce n'est pas une adresse web.
+export function normalizeLink(raw: string): string | null {
+  const t = raw.trim()
+  if (!t || /\s/.test(t)) return null
+  try {
+    const u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(t) ? t : 'https://' + t)
+    return (u.protocol === 'https:' || u.protocol === 'http:') && u.hostname.includes('.') && u.href.length <= 2000 ? u.href : null
+  } catch { return null }
 }
 
 export type DriveQuota = { used: number; limit: number | null }

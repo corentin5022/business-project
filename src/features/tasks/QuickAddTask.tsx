@@ -40,11 +40,13 @@ export default function QuickAddTask({ projects, defaultProject, onClose }: { pr
     if (again) { setTitle(''); setDue(''); setAdded((n) => n + 1) } else onClose()
   }
 
+  const close = () => { if (!title.trim() || window.confirm('Fermer sans créer la tâche ?')) onClose() }
+
   if (projects.length === 0) return (
     <Modal title="Nouvelle tâche" onClose={onClose}><p className="text-sm">Crée d’abord un projet (bouton + dans le menu de gauche).</p></Modal>
   )
   return (
-    <Modal title="Nouvelle tâche" onClose={onClose}>
+    <Modal title="Nouvelle tâche" onClose={close}>
       <form className="flex flex-col gap-3" onSubmit={(e) => save(e, false)}>
         <input className={inputCls} autoFocus required maxLength={200} placeholder="Que faut-il faire ?" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Titre de la tâche" />
         <label className="text-sm">Projet

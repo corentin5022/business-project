@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import { frenchError } from '../../lib/errors'
+import { tryWrite } from '../../lib/write'
 import { formatDateTime, fromInputValue } from '../../lib/dates'
 import { ghostBtn, inputCls } from '../../lib/ui'
 import { useMyReminders } from '../../hooks/useExtras'
@@ -67,7 +68,7 @@ export function ReminderSection({ task, workspaceId, sec }: { task: Task; worksp
         <div key={r.id} className="flex items-center gap-2 py-0.5">
           <span>⏰ {formatDateTime(r.remind_at)}</span>
           <button className="ml-auto text-slate-400 hover:text-red-600" aria-label="Annuler ce rappel"
-            onClick={async () => { await supabase.from('reminders').delete().eq('id', r.id); qc.invalidateQueries({ queryKey: ['reminders'] }) }}>✕</button>
+            onClick={async () => { await tryWrite(supabase.from('reminders').delete().eq('id', r.id)); qc.invalidateQueries({ queryKey: ['reminders'] }) }}>✕</button>
         </div>
       ))}
       <div className="flex flex-wrap gap-1">

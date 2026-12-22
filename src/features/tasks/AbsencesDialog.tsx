@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Trash2 } from 'lucide-react'
 import Modal from '../../components/ui/Modal'
 import { supabase } from '../../lib/supabase'
+import { tryWrite } from '../../lib/write'
 import { frenchError } from '../../lib/errors'
 import { ghostBtn, inputCls, primaryBtn } from '../../lib/ui'
 import { REASONS, REASON_LABELS, dayKey, rangeLabel, upcomingAbsences, type AbsenceReason } from '../../lib/absences'
@@ -65,7 +66,7 @@ export default function AbsencesDialog({ workspaceId, uid, onClose }: { workspac
             <span className="text-slate-500">{rangeLabel(a)}</span>
             {a.note && <span className="truncate text-slate-400">· {a.note}</span>}
             <button className="ml-auto text-slate-400 hover:text-red-600" aria-label="Supprimer cette absence"
-              onClick={async () => { await supabase.from('absences').delete().eq('id', a.id); refresh() }}><Trash2 size={15} /></button>
+              onClick={async () => { await tryWrite(supabase.from('absences').delete().eq('id', a.id)); refresh() }}><Trash2 size={15} /></button>
           </li>
         ))}
       </ul>

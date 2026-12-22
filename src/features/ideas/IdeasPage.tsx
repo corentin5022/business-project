@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { Lightbulb, ThumbsUp, Trash2 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { tryWrite } from '../../lib/write'
 import { frenchError } from '../../lib/errors'
 import { ghostBtn, inputCls, primaryBtn } from '../../lib/ui'
 import { useIdeas, type Idea } from '../../hooks/useExtras'
@@ -46,8 +47,9 @@ export default function IdeasPage({ info }: { info: NonNullable<WorkspaceInfo> }
   }
   async function vote(i: Idea) {
     const mine = i.idea_votes.some((v) => v.user_id === uid)
-    if (mine) await supabase.from('idea_votes').delete().match({ idea_id: i.id, user_id: uid })
-    else await supabase.from('idea_votes').insert({ idea_id: i.id, user_id: uid })
+    await tryWrite(mine
+      ? supabase.from('idea_votes').delete().match({ idea_id: i.id, user_id: uid })
+      : supabase.from('idea_votes').insert({ idea_id: i.id, user_id: uid }))
     refresh()
   }
   async function setStatus(i: Idea, status: 'open' | 'rejected') {
@@ -57,7 +59,7 @@ export default function IdeasPage({ info }: { info: NonNullable<WorkspaceInfo> }
   }
   async function remove(i: Idea) {
     if (!confirm('Supprimer cette idée ?')) return
-    await supabase.from('ideas').delete().eq('id', i.id)
+    await tryWrite(supabase.from('ideas').delete().eq('id', i.id))
     refresh()
   }
 

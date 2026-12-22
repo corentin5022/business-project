@@ -39,8 +39,8 @@ export default function FilesPanel({ workspaceId, projectId, taskId, people, isA
     await qc.invalidateQueries({ queryKey: ['files'] })
   }
 
-  async function remove(id: string, name: string) {
-    if (!confirm(`Supprimer « ${name} » ? Le fichier ira dans la corbeille du Drive du groupe.`)) return
+  async function remove(id: string, name: string, isLink: boolean) {
+    if (!confirm(isLink ? `Retirer le lien « ${name} » ?` : `Supprimer « ${name} » ? Le fichier ira dans la corbeille du Drive du groupe.`)) return
     try { await deleteFile(id); await qc.invalidateQueries({ queryKey: ['files'] }) }
     catch (e) { setError(frenchError((e as Error).message)) }
   }
@@ -74,7 +74,7 @@ export default function FilesPanel({ workspaceId, projectId, taskId, people, isA
               <FileLink file={f} compact={compact} />
               <span className="text-xs text-slate-400">{who ?? 'Quelqu’un'} · {formatDateTime(f.created_at)}</span>
               {(f.uploaded_by === uid || isAdmin) && (
-                <button className={ghostBtn + ' ml-auto !px-2 !py-1 text-xs !text-red-600'} onClick={() => remove(f.id, f.name)} aria-label={`Supprimer ${f.name}`}>Supprimer</button>
+                <button className={ghostBtn + ' ml-auto !px-2 !py-1 text-xs !text-red-600'} onClick={() => remove(f.id, f.name, !!f.url)} aria-label={`Supprimer ${f.name}`}>Supprimer</button>
               )}
             </li>
           )

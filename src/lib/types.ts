@@ -105,10 +105,11 @@ export type FileRow = {
   name: string
   mime_type: string | null
   size_bytes: number
-  drive_file_id: string
+  drive_file_id: string | null
   uploaded_by: string | null
   folder_id: string | null
   created_at: string
+  url?: string | null // lien externe (pas de fichier dans Drive)
 }
 export type FolderRow = {
   id: string
@@ -119,7 +120,7 @@ export type FolderRow = {
   created_by: string | null
   created_at: string
 }
-export type FileChipData = Pick<FileRow, 'id' | 'name' | 'mime_type' | 'size_bytes'>
+export type FileChipData = Pick<FileRow, 'id' | 'name' | 'mime_type' | 'size_bytes' | 'url'>
 
 export type NoteRow = {
   id: string

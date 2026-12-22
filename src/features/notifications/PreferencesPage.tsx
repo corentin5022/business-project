@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
+import { tryWrite } from '../../lib/write'
 import { NOTIF_TYPES, defaultChannels, type Channels, type NotifType } from '../../lib/notificationTypes'
 import { usePreferences } from '../../hooks/useNotifications'
 import { useProfile } from '../../hooks/useData'
@@ -21,7 +22,6 @@ export default function PreferencesPage() {
   const uid = session!.user.id
   const qc = useQueryClient()
   const { data: prefs } = usePreferences()
-  const [taps, setTaps] = useState(0)
   const { data: profile } = useProfile()
   const [quietMsg, setQuietMsg] = useState<string | null>(null)
   const quietOn = profile?.quiet_start != null && profile?.quiet_end != null
@@ -32,6 +32,7 @@ export default function PreferencesPage() {
     qc.invalidateQueries({ queryKey: ['profile', uid] })
   }
   const [testMsg, setTestMsg] = useState<string | null>(null)
+  const [testing, setTesting] = useState(false)
   const [perm, setPerm] = useState(canNotify() ? Notification.permission : 'denied')
 
   const [pushOn, setPushOn] = useState(false)
@@ -47,21 +48,31 @@ export default function PreferencesPage() {
 
   async function toggle(type: NotifType, key: keyof Channels, value: boolean) {
     const current = prefs?.get(type) ?? defaultChannels(type)
-    await supabase.from('notification_preferences').upsert({ user_id: uid, type, ...current, [key]: value })
+    await tryWrite(supabase.from('notification_preferences').upsert({ user_id: uid, type, ...current, [key]: value }))
     qc.invalidateQueries({ queryKey: ['notif-prefs'] })
   }
 
   async function sendTest() {
     setTestMsg(null)
+    setTesting(true)
     const { error } = await supabase.rpc('send_test_notification')
-    setTestMsg(error ? error.message : 'Notification de test envoyée ✓')
+    setTestMsg(error ? error.message : 'Test envoyé ✓ Regarde la cloche, tes e-mails (et les indésirables) et ton téléphone.')
+    setTimeout(() => setTesting(false), 15_000) // évite d'envoyer dix e-mails d'affilée
   }
 
   return (
     <div className="max-w-3xl">
-      {/* Bouton caché : clique 5 fois sur le titre pour afficher « Envoyer une notification test » */}
-      <h1 className="text-2xl font-semibold" onClick={() => setTaps((t) => t + 1)}>Préférences de notifications</h1>
+      <h1 className="text-2xl font-semibold">Préférences de notifications</h1>
       <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Choisis, pour chaque type d'événement, par quels canaux tu veux être prévenu.</p>
+
+      <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-white p-3 text-sm shadow-sm dark:bg-slate-800">
+        <span className="flex-1">
+          <b>Vérifier que ça marche</b>
+          <span className="block text-xs text-slate-400">Envoie un test dans la cloche, par e-mail et sur les téléphones activés.</span>
+          {testMsg && <span role="status" className="block text-xs text-emerald-700 dark:text-emerald-400">{testMsg}</span>}
+        </span>
+        <button className={ghostBtn} disabled={testing} onClick={sendTest}>M’envoyer un test</button>
+      </div>
 
       {canNotify() && !window.desktop && perm !== 'granted' && (
         <div className="mt-4 flex items-center gap-3 rounded-xl bg-amber-50 p-3 text-sm dark:bg-amber-950">
@@ -131,13 +142,6 @@ export default function PreferencesPage() {
         </table>
       </div>
 
-      {taps >= 5 && (
-        <div className="mt-6 rounded-xl border border-dashed border-slate-300 p-4 dark:border-slate-600">
-          <p className="mb-2 text-sm text-slate-500">Outil de diagnostic : envoie une notification sur tous les canaux.</p>
-          <button className={ghostBtn} onClick={sendTest}>Envoyer une notification test</button>
-          {testMsg && <p className="mt-2 text-sm">{testMsg}</p>}
-        </div>
-      )}
     </div>
   )
 }

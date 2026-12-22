@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react'
-import { ArrowUp, ChevronDown, ChevronRight, Download, Eye, FolderClosed, FolderPlus, Folder as FolderIcon, HardDrive, Home, LayoutGrid, List, ListChecks, MessageSquare, Minimize2, Move, Pencil, Search, Trash2, Upload } from 'lucide-react'
-import { formatSize } from '../../lib/drive'
+import { ArrowUp, ChevronDown, ChevronRight, Download, Eye, FolderClosed, FolderPlus, Folder as FolderIcon, HardDrive, Home, LayoutGrid, Link2, List, ListChecks, MessageSquare, Minimize2, Move, Pencil, Search, Trash2, Upload } from 'lucide-react'
+import { formatSize, normalizeLink, sizeLabel } from '../../lib/drive'
 import { formatDateTime } from '../../lib/dates'
 import type { FileRow, FolderRow, Profile, Project } from '../../lib/types'
 import { ghostBtn, inputCls, primaryBtn } from '../../lib/ui'
@@ -11,6 +11,7 @@ import PreviewModal from './PreviewModal'
 
 export type ExplorerActions = {
   upload: (files: File[], loc: Loc) => Promise<void>
+  addLink: (name: string, url: string, loc: Loc) => Promise<void>
   newFolder: (name: string, loc: Loc) => Promise<void>
   renameFolder: (id: string, name: string) => Promise<void>
   deleteFolder: (id: string) => Promise<void>
@@ -49,6 +50,7 @@ export default function ExplorerView({ projects, folders, files, people, uid, is
   const [open, setOpen] = useState<Set<string>>(new Set(['general', 'projects']))
   const [creating, setCreating] = useState(false)
   const [name, setName] = useState('')
+  const [linking, setLinking] = useState<{ url: string; name: string; error?: string } | null>(null)
   const [renaming, setRenaming] = useState<{ kind: 'file' | 'folder'; id: string } | null>(null)
   const [dropTarget, setDropTarget] = useState<string | null>(null)
   const [dropZone, setDropZone] = useState(false)
@@ -69,7 +71,7 @@ export default function ExplorerView({ projects, folders, files, people, uid, is
   const selFiles = useMemo(() => files.filter((f) => sel.includes(f.id)), [files, sel])
   const showWhere = searching || loc.area === 'chat' || inTasks
 
-  useEffect(() => { setSel([]); setCreating(false); setRenaming(null); setMoveTo('') }, [loc])
+  useEffect(() => { setSel([]); setCreating(false); setLinking(null); setRenaming(null); setMoveTo('') }, [loc])
   useEffect(() => { localStorage.setItem('bp-files-view', view) }, [view])
   useEffect(() => { // ouvre l'arborescence jusqu'à l'endroit courant
     setOpen((o) => {
@@ -230,6 +232,7 @@ export default function ExplorerView({ projects, folders, files, people, uid, is
         <input ref={input} type="file" multiple hidden onChange={(e) => { if (e.target.files?.length) void actions.upload(Array.from(e.target.files), loc); e.target.value = '' }} />
         <button className={primaryBtn + ' inline-flex items-center gap-1.5'} disabled={!canWrite || !!busy} onClick={() => input.current?.click()} title={canWrite ? '' : 'Ouvre un projet ou le Général pour envoyer des fichiers'}><Upload size={15} /> Envoyer</button>
         <button className={ghostBtn + ' inline-flex items-center gap-1.5'} disabled={!canWrite} onClick={() => setCreating((v) => !v)}><FolderPlus size={15} /> Nouveau dossier</button>
+        <button className={ghostBtn + ' inline-flex items-center gap-1.5'} disabled={!canWrite} onClick={() => setLinking((v) => (v ? null : { url: '', name: '' }))} title="Pour un document trop lourd : colle l’adresse Google Drive, Canva, YouTube…"><Link2 size={15} /> Ajouter un lien</button>
         {curFolder && renaming?.id !== curFolder.id && (
           <>
             <button className={ghostBtn + ' inline-flex items-center gap-1.5'} onClick={() => setRenaming({ kind: 'folder', id: curFolder.id })}><Pencil size={14} /> Renommer le dossier</button>
@@ -249,6 +252,21 @@ export default function ExplorerView({ projects, folders, files, people, uid, is
           <input className={inputCls + ' max-w-xs'} placeholder="Nom du dossier" value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={80} aria-label="Nom du nouveau dossier" />
           <button className={primaryBtn} type="submit" disabled={!name.trim()}>Créer</button>
           <button className={ghostBtn} type="button" onClick={() => { setCreating(false); setName('') }}>Annuler</button>
+        </form>
+      )}
+      {linking && (
+        <form className="card flex flex-wrap items-start gap-2 p-3" onSubmit={async (e) => {
+          e.preventDefault()
+          const url = normalizeLink(linking.url)
+          if (!url) return setLinking({ ...linking, error: 'Cette adresse n’est pas valide. Copie-la depuis la barre du navigateur.' })
+          await actions.addLink(linking.name.trim() || new URL(url).hostname, url, loc)
+          setLinking(null)
+        }}>
+          <input className={inputCls + ' min-w-48 flex-1'} autoFocus placeholder="Adresse du lien (https://…)" value={linking.url} onChange={(e) => setLinking({ ...linking, url: e.target.value, error: undefined })} aria-label="Adresse du lien" />
+          <input className={inputCls + ' max-w-xs'} maxLength={255} placeholder="Nom (ex. Support d’oral)" value={linking.name} onChange={(e) => setLinking({ ...linking, name: e.target.value })} aria-label="Nom du lien" />
+          <button className={primaryBtn} type="submit" disabled={!linking.url.trim()}>Ajouter</button>
+          <button className={ghostBtn} type="button" onClick={() => setLinking(null)}>Annuler</button>
+          {linking.error && <p role="alert" className="basis-full text-sm text-red-600 dark:text-red-400">{linking.error}</p>}
         </form>
       )}
       {renaming?.kind === 'folder' && folderById.get(renaming.id) && <div className="card p-3">{renameRow('folder', renaming.id, folderById.get(renaming.id)!.name)}</div>}
@@ -315,7 +333,7 @@ export default function ExplorerView({ projects, folders, files, people, uid, is
                   onKeyDown={(e) => { if (e.key === 'Enter') setPreview(f); else if (e.key === ' ') { e.preventDefault(); toggleSel(f.id, e) } }}>
                   <Thumb file={f} size={84} />
                   <span className="line-clamp-2 w-full break-words text-sm leading-tight">{f.name}</span>
-                  <span className="text-xs text-slate-400">{formatSize(f.size_bytes)}{searching ? ' · ' + where(f) : ''}</span>
+                  <span className="text-xs text-slate-400">{sizeLabel(f)}{searching ? ' · ' + where(f) : ''}</span>
                 </div>
               ))}
             </div>
@@ -337,7 +355,7 @@ export default function ExplorerView({ projects, folders, files, people, uid, is
                       <td className="px-3 py-1.5"><span className="flex items-center gap-2"><FileGlyph mime={f.mime_type} name={f.name} size={26} /><span className="truncate">{f.name}</span></span></td>
                       {showWhere && <td className="px-3 py-1.5 text-slate-500">{where(f)}</td>}
                       <td className="hidden px-3 py-1.5 text-slate-500 sm:table-cell">{KIND_META[kindOf(f.mime_type, f.name)].label}</td>
-                      <td className="tnum px-3 py-1.5 text-slate-500">{formatSize(f.size_bytes)}</td>
+                      <td className="tnum px-3 py-1.5 text-slate-500">{sizeLabel(f)}</td>
                       <td className="hidden px-3 py-1.5 text-slate-500 md:table-cell">{formatDateTime(f.created_at)}</td>
                       <td className="hidden px-3 py-1.5 text-slate-500 md:table-cell">{who(f)}</td>
                     </tr>
@@ -372,14 +390,20 @@ export default function ExplorerView({ projects, folders, files, people, uid, is
               {renaming?.kind === 'file' && renaming.id === one.id ? renameRow('file', one.id, one.name) : <p className="break-words text-center font-semibold">{one.name}</p>}
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                 <dt>Type</dt><dd>{KIND_META[kindOf(one.mime_type, one.name)].label}</dd>
-                <dt>Taille</dt><dd>{formatSize(one.size_bytes)}</dd>
+                <dt>Taille</dt><dd>{sizeLabel(one)}</dd>
                 <dt>Ajouté</dt><dd>{formatDateTime(one.created_at)}</dd>
                 <dt>Par</dt><dd>{who(one)}</dd>
                 <dt>Dans</dt><dd>{where(one)}</dd>
               </dl>
               <div className="flex flex-wrap gap-2">
-                <button className={primaryBtn + ' inline-flex items-center gap-1.5'} onClick={() => setPreview(one)}><Eye size={14} /> Aperçu</button>
-                <button className={ghostBtn + ' inline-flex items-center gap-1.5'} onClick={() => void actions.download(one)}><Download size={14} /> Télécharger</button>
+                {one.url ? (
+                  <a className={primaryBtn} href={one.url} target="_blank" rel="noopener noreferrer"><Link2 size={14} /> Ouvrir le lien</a>
+                ) : (
+                  <>
+                    <button className={primaryBtn + ' inline-flex items-center gap-1.5'} onClick={() => setPreview(one)}><Eye size={14} /> Aperçu</button>
+                    <button className={ghostBtn + ' inline-flex items-center gap-1.5'} onClick={() => void actions.download(one)}><Download size={14} /> Télécharger</button>
+                  </>
+                )}
                 <button className={ghostBtn + ' inline-flex items-center gap-1.5'} onClick={() => setRenaming({ kind: 'file', id: one.id })}><Pencil size={14} /> Renommer</button>
                 {canEdit(one) && one.size_bytes >= 300 * 1024 && <button className={ghostBtn + ' inline-flex items-center gap-1.5'} onClick={() => void actions.compressFile(one)}><Minimize2 size={14} /> Compresser</button>}
               </div>

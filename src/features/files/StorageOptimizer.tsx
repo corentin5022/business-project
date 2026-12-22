@@ -16,7 +16,7 @@ export default function StorageOptimizer({ files, canEdit, onClose }: { files: F
   const cands = useMemo(
     () => files.filter((f) => isCompressibleImage(f.mime_type) && f.size_bytes >= MIN_BYTES && f.size_bytes <= MAX_FILE_MB * 1024 * 1024 && canEdit(f)).sort((a, b) => b.size_bytes - a.size_bytes),
     [files, canEdit])
-  const biggest = useMemo(() => [...files].sort((a, b) => b.size_bytes - a.size_bytes).slice(0, 5), [files])
+  const biggest = useMemo(() => files.filter((f) => !f.url).sort((a, b) => b.size_bytes - a.size_bytes).slice(0, 5), [files])
   const [res, setRes] = useState<Record<string, Res>>({})
   const [running, setRunning] = useState(false)
   const [finished, setFinished] = useState(false)

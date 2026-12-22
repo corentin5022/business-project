@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import { frenchError } from '../../lib/errors'
+import { tryWrite } from '../../lib/write'
 import type { Channel, ChatMessage, Profile } from '../../lib/types'
 import { useMembers, type WorkspaceInfo } from '../../hooks/useData'
 import { useProjects } from '../../hooks/useProjects'
@@ -44,7 +45,7 @@ export default function ChatPage({ info }: { info: NonNullable<WorkspaceInfo> })
     [members],
   )
   const channel = channels.find((c) => c.id === channelId)
-  const { data: messages = [], isLoading } = useMessages(channel?.id)
+  const { data: messages = [], isLoading, hasNextPage, fetchNextPage, isFetchingNextPage } = useMessages(channel?.id)
   const [thread, setThread] = useState<string | null>(null)
   const [creatingTopic, setCreatingTopic] = useState(false)
   const [taskFor, setTaskFor] = useState<ChatMessage | null>(null)
@@ -79,7 +80,25 @@ export default function ChatPage({ info }: { info: NonNullable<WorkspaceInfo> })
     }
     const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 200
     if (nearBottom || el.scrollTop === 0) bottom.current?.scrollIntoView()
-  }, [lastId, channel?.id, target, isLoading])
+  }, [lastId, channel?.id, target, isLoading, target && messages.some((m) => m.id === target)]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // « Voir plus ancien » : on garde à l'écran le message qu'on lisait (les anciens s'ajoutent au-dessus).
+  const keepFromBottom = useRef<number | null>(null)
+  const firstId = messages[0]?.id
+  useLayoutEffect(() => {
+    const el = scroller.current
+    if (el && keepFromBottom.current !== null) { el.scrollTop = el.scrollHeight - keepFromBottom.current; keepFromBottom.current = null }
+  }, [firstId])
+  async function older() {
+    const el = scroller.current
+    keepFromBottom.current = el ? el.scrollHeight - el.scrollTop : null
+    await fetchNextPage()
+  }
+  // lien vers un ancien message (recherche, notification) : on remonte jusqu'à le trouver
+  useEffect(() => {
+    if (!target || isLoading || isFetchingNextPage || !hasNextPage) return
+    if (!messages.some((m) => m.id === target)) void fetchNextPage()
+  }, [target, isLoading, isFetchingNextPage, hasNextPage, messages, fetchNextPage])
 
   if (!channelId) {
     const general = channels.find((c) => c.kind === 'general')
@@ -101,20 +120,21 @@ export default function ChatPage({ info }: { info: NonNullable<WorkspaceInfo> })
 
   async function react(m: ChatMessage, emoji: string) {
     const mine = m.message_reactions.some((r) => r.user_id === uid && r.emoji === emoji)
-    if (mine) await supabase.from('message_reactions').delete().match({ message_id: m.id, user_id: uid, emoji })
-    else await supabase.from('message_reactions').insert({ message_id: m.id, user_id: uid, emoji })
+    await tryWrite(mine
+      ? supabase.from('message_reactions').delete().match({ message_id: m.id, user_id: uid, emoji })
+      : supabase.from('message_reactions').insert({ message_id: m.id, user_id: uid, emoji }))
     qc.invalidateQueries({ queryKey: ['messages', channel!.id] })
   }
 
   async function toggleFollow() {
     const now = follows?.get(channel!.id) ?? false
-    await supabase.from('channel_follows').upsert({ channel_id: channel!.id, user_id: uid, following: !now })
+    await tryWrite(supabase.from('channel_follows').upsert({ channel_id: channel!.id, user_id: uid, following: !now }))
     qc.invalidateQueries({ queryKey: ['follows'] })
   }
 
   async function removeChannel() {
     if (!channel || !confirm(`Supprimer le canal « ${channel.name} » et tous ses messages ?`)) return
-    await supabase.from('channels').delete().eq('id', channel.id)
+    if (!(await tryWrite(supabase.from('channels').delete().eq('id', channel.id)))) return
     qc.invalidateQueries({ queryKey: ['channels'] })
     navigate('/chat')
   }
@@ -183,6 +203,9 @@ export default function ChatPage({ info }: { info: NonNullable<WorkspaceInfo> })
             <PinnedBar pinned={top.filter((m) => m.pinned_at)} people={people} />
             <div ref={scroller} className="flex-1 overflow-y-auto px-5 py-4" data-testid="messages">
               {isLoading && <p className="text-slate-400">Chargement…</p>}
+              {hasNextPage && (
+                <div className="mb-3 text-center"><button className={ghostBtn + ' text-xs'} disabled={isFetchingNextPage} onClick={() => void older()}>{isFetchingNextPage ? 'Chargement…' : 'Voir les messages plus anciens'}</button></div>
+              )}
               {!isLoading && top.length === 0 && (
                 <p className="mt-10 text-center text-slate-400">Aucun message ici. Écris le premier !</p>
               )}
@@ -264,13 +287,13 @@ function MessageRow({ m, people, uid, isAdmin, compact, highlighted, replies, in
   }
 
   async function pin() {
-    await supabase.rpc('pin_message', { p_message: m.id, p_pin: !m.pinned_at })
+    await tryWrite(supabase.rpc('pin_message', { p_message: m.id, p_pin: !m.pinned_at }))
     onChanged()
   }
 
   async function remove() {
     if (!confirm('Supprimer ce message ?')) return
-    await supabase.from('messages').delete().eq('id', m.id)
+    await tryWrite(supabase.from('messages').delete().eq('id', m.id))
     onChanged()
   }
 

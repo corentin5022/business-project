@@ -2,6 +2,7 @@ import { Check, Circle, CircleCheck, Lock } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { tryWrite } from '../../lib/write'
 import type { Dependency, Profile, Project, Task } from '../../lib/types'
 import { isOverdue } from '../../lib/dates'
 import { unfinishedPrerequisites } from '../../lib/taskRules'
@@ -36,8 +37,9 @@ export default function TaskRow({ task, project, people, deps, allTasks, onOpen,
     e.stopPropagation()
     if (blocked || busy) return
     setBusy(true)
-    if (mine) await supabase.from('task_assignees').update({ done_at: mine.done_at ? null : new Date().toISOString() }).match({ task_id: task.id, user_id: uid })
-    else await supabase.from('tasks').update({ status: done ? 'todo' : 'done' }).eq('id', task.id)
+    await tryWrite(mine
+      ? supabase.from('task_assignees').update({ done_at: mine.done_at ? null : new Date().toISOString() }).match({ task_id: task.id, user_id: uid })
+      : supabase.from('tasks').update({ status: done ? 'todo' : 'done' }).eq('id', task.id))
     await qc.invalidateQueries({ queryKey: ['tasks'] })
     setBusy(false)
   }

@@ -13,6 +13,7 @@ export default function PreviewModal({ file, onClose }: { file: FileRow; onClose
   const kind = kindOf(file.mime_type, file.name)
 
   useEffect(() => {
+    if (file.url) return // un lien : rien à télécharger
     let dead = false
     let url: string | null = null
     fetchFileBlob(file.id).then(async (blob) => {
@@ -22,7 +23,14 @@ export default function PreviewModal({ file, onClose }: { file: FileRow; onClose
       if (!dead) setS({ status: 'ready', blob, url, text })
     }).catch((e) => { if (!dead) setS({ status: 'error', message: (e as Error).message }) })
     return () => { dead = true; if (url) URL.revokeObjectURL(url) }
-  }, [file.id, kind])
+  }, [file.id, file.url, kind])
+
+  if (file.url) return (
+    <Modal title={file.name} onClose={onClose}>
+      <p className="break-all text-sm text-slate-500 dark:text-slate-400">{file.url}</p>
+      <a href={file.url} target="_blank" rel="noopener noreferrer" className="mt-4 inline-block rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-indigo-500">Ouvrir le lien</a>
+    </Modal>
+  )
 
   return (
     <Modal title={file.name} wide onClose={onClose}>

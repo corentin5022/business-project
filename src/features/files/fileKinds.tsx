@@ -1,9 +1,11 @@
-import { File as FileIcon, FileArchive, FileImage, FileSpreadsheet, FileText, FileType2, Film, Music, Presentation, type LucideIcon } from 'lucide-react'
+import { File as FileIcon, FileArchive, FileImage, FileSpreadsheet, FileText, FileType2, Film, Link2, Music, Presentation, type LucideIcon } from 'lucide-react'
+import { LINK_MIME } from '../../lib/drive'
 
-export type Kind = 'image' | 'pdf' | 'doc' | 'sheet' | 'slides' | 'archive' | 'video' | 'audio' | 'text' | 'other'
+export type Kind = 'link' | 'image' | 'pdf' | 'doc' | 'sheet' | 'slides' | 'archive' | 'video' | 'audio' | 'text' | 'other'
 
 export function kindOf(mime: string | null, name: string): Kind {
   const n = name.toLowerCase()
+  if (mime === LINK_MIME) return 'link'
   if (mime?.startsWith('image/')) return 'image'
   if (mime === 'application/pdf' || n.endsWith('.pdf')) return 'pdf'
   if (/\.(docx?|odt|rtf)$/.test(n)) return 'doc'
@@ -17,6 +19,7 @@ export function kindOf(mime: string | null, name: string): Kind {
 }
 
 export const KIND_META: Record<Kind, { label: string; Icon: LucideIcon; color: string }> = {
+  link: { label: 'Lien', Icon: Link2, color: '#4f46e5' },
   image: { label: 'Image', Icon: FileImage, color: '#0d9488' },
   pdf: { label: 'PDF', Icon: FileType2, color: '#dc2626' },
   doc: { label: 'Document Word', Icon: FileText, color: '#2563eb' },

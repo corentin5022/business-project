@@ -8,6 +8,7 @@ import TaskDialog from './TaskDialog'
 import TaskRow from './TaskRow'
 import QuickTaskBar from './QuickTaskBar'
 import { PageHeader } from '../../components/ui'
+import { primaryBtn } from '../../lib/ui'
 
 export default function MyTasksPage({ info }: { info: NonNullable<WorkspaceInfo> }) {
   const { session } = useAuth()
@@ -18,6 +19,7 @@ export default function MyTasksPage({ info }: { info: NonNullable<WorkspaceInfo>
   const { data: members } = useMembers(info.workspace.id)
   const [open, setOpen] = useState<Task | null>(null)
   const [showDone, setShowDone] = useState(false)
+  const [adding, setAdding] = useState(false) // téléphone : la barre de création est repliée
 
   const people = useMemo(() => new Map<string, Profile>((members ?? []).flatMap((m) => (m.profiles ? [[m.user_id, m.profiles] as [string, Profile]] : []))), [members])
   const list = useMemo(() => [...people.values()].map((p) => ({ id: p.id, name: p.first_name })), [people])
@@ -37,7 +39,12 @@ export default function MyTasksPage({ info }: { info: NonNullable<WorkspaceInfo>
     <div className="max-w-3xl">
       <PageHeader title="Mes tâches" subtitle="Tout ce qui t'est assigné, du plus urgent au plus lointain."
         actions={<label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600 dark:text-slate-300"><input type="checkbox" className="h-4 w-4 accent-indigo-600" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} />Afficher les tâches faites</label>} />
-      <QuickTaskBar projects={projects} people={list} uid={uid} />
+      {projects.length > 0 && (
+        <button type="button" className={primaryBtn + ' mb-4 w-full md:hidden'} aria-expanded={adding} onClick={() => setAdding((v) => !v)}>
+          {adding ? 'Masquer' : '+ Nouvelle tâche'}
+        </button>
+      )}
+      <div className={adding ? '' : 'hidden md:block'}><QuickTaskBar projects={projects} people={list} uid={uid} /></div>
       {mine.length === 0 && <p className="card p-8 text-center text-slate-500">Aucune tâche ne t'est assignée. 🎉</p>}
       {groups.map(([label, list]) => list.length > 0 && (
         <section key={label} className="mb-5">

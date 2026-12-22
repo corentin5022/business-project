@@ -22,6 +22,13 @@ export default function FileLink({ file, compact }: { file: FileChipData; compac
     setBusy(false)
   }
 
+  if (file.url) return (
+    <a href={file.url} target="_blank" rel="noopener noreferrer" title={file.url}
+      className="inline-flex max-w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm hover:border-indigo-400 dark:border-slate-600 dark:bg-slate-800">
+      <span aria-hidden>🔗</span><span className="truncate">{file.name}</span>
+    </a>
+  )
+
   return (
     <>
       <button type="button" onClick={open} title={isImage(file.mime_type) ? 'Aperçu' : 'Télécharger'}

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Trash2 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { tryWrite } from '../../lib/write'
 import { frenchError } from '../../lib/errors'
 import { inputCls, primaryBtn } from '../../lib/ui'
 import { Empty } from '../../components/ui'
@@ -47,7 +48,7 @@ export default function QuestionsTab({ ws, uid, people }: { ws: string; uid: str
   }
   async function remove(q: BpQuestion) {
     if (!confirm('Supprimer cette question ?')) return
-    await supabase.from('bp_questions').delete().eq('id', q.id)
+    await tryWrite(supabase.from('bp_questions').delete().eq('id', q.id))
     refresh()
   }
   const shown = questions.filter((q) => filter === 'all' || q.theme === filter)

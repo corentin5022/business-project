@@ -92,6 +92,12 @@ export default function HelpPage({ info }: { info: NonNullable<WorkspaceInfo> })
         <Item title="Ajouter une partie ou un jalon dans le Gantt">
           <p>Sur la page <strong>Gantt</strong>, le bouton <strong>« Partie »</strong> ajoute une barre (nom, début, fin, responsables, et « commence après » pour la relier à une autre). Le bouton <strong>« Jalon »</strong> pose une date clé (un rendu, un oral) qui apparaît aussi dans le calendrier.</p>
         </Item>
+        <Item title="Ajouter un lien quand un fichier est trop lourd">
+          <p>Dans <strong>« Fichiers »</strong>, ouvre un projet ou le Général, puis <strong>« Ajouter un lien »</strong> : colle l'adresse du document (Google Drive, Canva, YouTube…). Il se range dans les dossiers comme un fichier. Vérifie que le document est partagé avec l'équipe.</p>
+        </Item>
+        <Item title="Vérifier que les notifications arrivent">
+          <p>Clique sur la cloche, ouvre les préférences de notifications, active les notifications sur ton appareil puis <strong>« M'envoyer un test »</strong>. La page <strong>« Équipe »</strong> montre qui les a activées.</p>
+        </Item>
         <Item title="Dossier Business Plan">
           <p>La page <strong>« Dossier BP »</strong> réunit tout pour préparer le rendu écrit (10 février) et la soutenance (17 février) :</p>
           <ul className="list-disc space-y-1 pl-5">
