@@ -6,7 +6,9 @@ import { BP_DATES, ORAL_CHECKS, WRITTEN_CHECKS, checkProgress, countdownLabel, d
 import { createBpProject } from '../../lib/bpCreate'
 import { primaryBtn } from '../../lib/ui'
 import { Section } from '../../components/ui'
-import { useProjects } from '../../hooks/useProjects'
+import { useProjects, useTasks } from '../../hooks/useProjects'
+import { bpProject } from '../../lib/nav'
+import { TEMPLATE_TASKS } from '../../lib/bpTemplate'
 
 export function CountdownCards() {
   const items = [
@@ -63,16 +65,19 @@ export default function DeadlinesTab({ ws, uid, check, save }: {
   const nav = useNavigate()
   const qc = useQueryClient()
   const { data: projects = [] } = useProjects(ws, { all: true })
-  const exists = projects.some((p) => p.name.trim().toLowerCase() === 'business plan')
+  const target = bpProject(projects) // « Business Project » s'il existe : on le remplit au lieu d'en créer un autre
+  const { data: tasks = [] } = useTasks(target?.id)
+  const done = !!target && tasks.some((t) => t.project_id === target.id && TEMPLATE_TASKS.some((m) => m.title === t.title))
+  const count = TEMPLATE_TASKS.length
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   async function create() {
-    if (!confirm('Créer le projet « Business Plan » avec ses 17 tâches, leurs sous-tâches, leurs dates et les 2 jalons ?')) return
+    if (!confirm(target ? `Ajouter dans « ${target.name} » les ${count} tâches, leurs sous-tâches, leurs dates et les 2 jalons ?` : `Créer le projet « Business Plan » avec ses ${count} tâches, leurs sous-tâches, leurs dates et les 2 jalons ?`)) return
     setBusy(true); setError(null)
     try {
-      const id = await createBpProject(ws, uid)
+      const id = await createBpProject(ws, uid, target)
       await Promise.all([qc.invalidateQueries({ queryKey: ['projects'] }), qc.invalidateQueries({ queryKey: ['tasks'] }), qc.invalidateQueries({ queryKey: ['calendar-events'] }), qc.invalidateQueries({ queryKey: ['deps'] })])
-      nav(`/projets/${id}`)
+      nav(`/projets/${id}?onglet=liste`)
     } catch (e) { setError(frenchError((e as Error).message)) }
     setBusy(false)
   }
@@ -80,12 +85,12 @@ export default function DeadlinesTab({ ws, uid, check, save }: {
   return (
     <div className="flex flex-col gap-5">
       <CountdownCards />
-      <Section title="Modèle de projet « Business Plan »">
+      <Section title="Modèle de tâches du Business Plan">
         <div className="px-3 pb-2 text-sm text-slate-600 dark:text-slate-300">
-          <p>Crée d’un clic le projet avec les 17 tâches du dossier et de l’oral : une tâche par partie notée, les critères de la grille en sous-tâches, les dates à rebours depuis le 10 et le 17 février, et les jalons dans le calendrier. Il ne reste qu’à <b>assigner</b> chaque tâche et ajuster les dates.</p>
-          {exists
-            ? <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">Un projet « Business Plan » existe déjà : le modèle est désactivé pour ne pas créer de doublon.</p>
-            : <button className={primaryBtn + ' mt-3'} onClick={create} disabled={busy}>{busy ? 'Création…' : 'Créer le projet depuis le modèle'}</button>}
+          <p>{target ? <>Ajoute d’un clic dans « {target.name} »</> : <>Crée d’un clic le projet « Business Plan » avec</>} les {count} tâches du dossier et de l’oral : une tâche par partie notée, les critères de la grille en sous-tâches, les dates à rebours depuis le 10 et le 17 février, et les jalons dans le calendrier. Il ne reste qu’à <b>assigner</b> chaque tâche et ajuster les dates.</p>
+          {done
+            ? <p className="mt-2 text-xs text-emerald-700 dark:text-emerald-300">Les tâches du modèle sont déjà dans « {target!.name} » : le bouton est désactivé pour éviter les doublons.</p>
+            : <button className={primaryBtn + ' mt-3'} onClick={create} disabled={busy}>{busy ? 'Ajout…' : target ? 'Ajouter les tâches du modèle' : 'Créer le projet depuis le modèle'}</button>}
           {error && <p role="alert" className="mt-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
         </div>
       </Section>

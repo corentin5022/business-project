@@ -110,7 +110,7 @@ export default function HelpPage({ info }: { info: NonNullable<WorkspaceInfo> })
         <Item title="Dossier Business Plan">
           <p>L’onglet <strong>« Dossier BP »</strong> du projet « Business Project » réunit tout pour préparer le rendu écrit (10 février) et la soutenance (17 février) :</p>
           <ul className="list-disc space-y-1 pl-5">
-            <li><strong>Échéances</strong> : compte à rebours, checklists des consignes (32 pages, police, sommaire…) et le <strong>modèle de projet</strong> qui crée les tâches du dossier d'un clic.</li>
+            <li><strong>Échéances</strong> : compte à rebours, checklists des consignes (32 pages, police, sommaire…) et le <strong>modèle</strong> qui ajoute d’un clic les tâches du dossier dans « Business Project ».</li>
             <li><strong>Auto-évaluation</strong> : la grille de l'école, critère par critère. On voit le total sur 200, la note sur 20 et où gagner des points.</li>
             <li><strong>Carte d'identité</strong> et <strong>Chiffres clés</strong> : les infos du projet, remplies à plusieurs, qui s'enregistrent toutes seules.</li>
             <li><strong>Questions du jury</strong> : les questions probables et les réponses préparées.</li>

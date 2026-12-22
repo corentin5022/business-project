@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
@@ -41,7 +41,10 @@ export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo>
   const { data: members } = useMembers(info.workspace.id)
   const { data: allNotes = [] } = useNotes(info.workspace.id)
   const [params, setParams] = useSearchParams()
-  const [tab, setTab] = useState<Tab>(params.get('onglet') === 'fichiers' ? 'files' : params.get('onglet') === 'notes' ? 'notes' : params.get('onglet') === 'canva' ? 'canva' : params.get('onglet') === 'dossier' ? 'dossier' : 'overview')
+  const [tab, setTab] = useState<Tab>(params.get('onglet') === 'fichiers' ? 'files' : params.get('onglet') === 'notes' ? 'notes' : params.get('onglet') === 'canva' ? 'canva' : params.get('onglet') === 'dossier' ? 'dossier' : params.get('onglet') === 'liste' ? 'list' : 'overview')
+  // après l'ajout des tâches du modèle, on montre la liste (la page est déjà ouverte)
+  const asked = params.get('onglet')
+  useEffect(() => { if (asked === 'liste') setTab('list') }, [asked])
   const [localDialog, setDialog] = useState<{ taskId: string | null } | null>(null)
   const linked = params.get('tache')
   const dialog = localDialog ?? (linked ? { taskId: linked } : null)
