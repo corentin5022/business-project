@@ -138,7 +138,7 @@ export default function HelpPage({ info }: { info: NonNullable<WorkspaceInfo> })
         {info.role === 'admin' && (
           <Item title="Pour les administrateurs">
             <ul className="list-disc space-y-1 pl-5">
-              <li><strong>Inviter</strong> : Équipe → code d'invitation, à donner à chaque camarade. Quand l'équipe est au complet, clique sur « Changer le code » : l'ancien ne marche plus.</li>
+              <li><strong>Inviter</strong> : Équipe → « Copier le message d’invitation » ou « Envoyer sur WhatsApp ». Le lien remplit le code tout seul. Quand l'équipe est au complet, clique sur « Changer le code » : l'ancien ne marche plus.</li>
               <li><strong>Nommer un deuxième administrateur</strong> : Équipe → liste des membres → « Nommer admin ». Il doit toujours en rester au moins un.</li>
               <li><strong>Sauvegardes</strong> : l'appli se sauvegarde toute seule chaque dimanche (les 8 dernières sont gardées). Équipe → « Sauvegardes » permet aussi d'en faire une tout de suite, de la télécharger, ou de la <strong>restaurer</strong> : « Restaurer… » montre ce qui peut être récupéré (tâches, messages, notes… supprimés par erreur) puis le remet, sans rien supprimer ni modifier de ce qui existe.</li>
             </ul>

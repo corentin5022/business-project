@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import { frenchError } from '../../lib/errors'
 import { useAuth } from '../auth/AuthProvider'
+import { forgetInvite, pendingInvite } from '../../lib/invite'
 
 const input =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-indigo-500 dark:border-slate-600 dark:bg-slate-800'
@@ -13,7 +14,8 @@ const button =
 export default function OnboardingPage() {
   const { session } = useAuth()
   const qc = useQueryClient()
-  const [code, setCode] = useState('')
+  const [invite] = useState(pendingInvite)
+  const [code, setCode] = useState(invite)
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -29,6 +31,7 @@ export default function OnboardingPage() {
 
   const join = (e: FormEvent) => {
     e.preventDefault()
+    forgetInvite() // réussi ou refusé, le code reste affiché à l'écran
     run(() => supabase.rpc('join_workspace', { p_code: code }))
   }
   const create = (e: FormEvent) => {
@@ -42,7 +45,7 @@ export default function OnboardingPage() {
         <h1 className="text-2xl font-semibold">Bienvenue 👋</h1>
         <form onSubmit={join} className="flex flex-col gap-2 rounded-2xl bg-white p-5 shadow dark:bg-slate-800">
           <h2 className="font-medium">Rejoindre l'espace de mon équipe</h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Demande le code d'invitation à un membre de l'équipe.</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">{invite ? 'Ton code d’invitation est déjà rempli : appuie sur « Rejoindre ».' : 'Demande le code d’invitation à un membre de l’équipe.'}</p>
           <input className={input + ' uppercase tracking-widest'} placeholder="CODE D'INVITATION" required
             value={code} onChange={(e) => setCode(e.target.value)} />
           <button className={button} disabled={busy}>Rejoindre</button>

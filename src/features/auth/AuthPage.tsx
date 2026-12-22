@@ -7,12 +7,14 @@ import { useAuth } from './AuthProvider'
 import { Bell, ListChecks, MessageSquare } from 'lucide-react'
 import { Logo } from '../../components/ui'
 import { inputCls, primaryBtn } from '../../lib/ui'
+import { pendingInvite } from '../../lib/invite'
 
 const input = inputCls + ' py-2.5'
 
 export default function AuthPage() {
   const { session } = useAuth()
-  const [mode, setMode] = useState<'login' | 'signup' | 'forgot' | 'reset'>('login')
+  const [invited] = useState(() => !!pendingInvite())
+  const [mode, setMode] = useState<'login' | 'signup' | 'forgot' | 'reset'>(invited ? 'signup' : 'login')
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
@@ -76,6 +78,12 @@ export default function AuthPage() {
           <p className="mb-2 text-sm text-slate-500 dark:text-slate-400">
             {mode === 'login' ? 'Connecte-toi pour retrouver ton équipe.' : mode === 'signup' ? 'Crée ton compte.' : mode === 'forgot' ? 'Indique ton e-mail : on t’envoie un code à 8 chiffres.' : 'Saisis le code reçu par e-mail et choisis un nouveau mot de passe.'}
           </p>
+
+          {invited && (mode === 'signup' || mode === 'login') && (
+            <p className="rounded-lg bg-indigo-50 px-3 py-2 text-sm text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-200">
+              Ton équipe t’a invité 🎉 {mode === 'signup' ? 'Crée ton compte : le code sera déjà rempli ensuite. Déjà un compte ? Le bouton pour te connecter est en bas.' : 'Connecte-toi : le code sera déjà rempli ensuite.'}
+            </p>
+          )}
 
           {mode === 'signup' && (
             <div className="flex gap-2">

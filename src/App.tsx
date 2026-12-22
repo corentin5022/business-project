@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { isSupabaseConfigured } from './lib/supabase'
 import { AuthProvider, useAuth } from './features/auth/AuthProvider'
 import AuthPage from './features/auth/AuthPage'
+import JoinLink from './features/auth/JoinLink'
+import { forgetInvite } from './lib/invite'
 import OnboardingPage from './features/workspace/OnboardingPage'
 import HomePage from './features/workspace/HomePage'
 import AppShell from './components/layout/AppShell'
@@ -45,6 +47,7 @@ function Protected() {
   if (isLoading) return <Splash text="Chargement…" />
   if (error) return <Splash text="Impossible de joindre le serveur. Vérifie ta connexion internet." />
   if (!info) return <OnboardingPage />
+  forgetInvite() // déjà dans une équipe : l'invitation n'a plus d'objet
   return (
     <Routes>
       <Route element={<AppShell info={info} />}>
@@ -85,6 +88,7 @@ export default function App() {
         <HashRouter>
           <Routes>
             <Route path="/login" element={<AuthPage />} />
+            <Route path="/rejoindre/:code" element={<JoinLink />} />
             <Route path="/*" element={<Protected />} />
           </Routes>
         </HashRouter>

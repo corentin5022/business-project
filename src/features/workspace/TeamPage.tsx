@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { backupIsStale, backupNow, backupSummary, downloadBackup, listBackups, restoreBackup, restoreIsEmpty, restoreSummary, type RestoreResult } from '../../lib/backups'
 import { timeAgo } from '../../lib/dates'
 import { exportWorkspace, formatSize, getDriveQuota, type ExportResult } from '../../lib/drive'
+import { inviteMessage } from '../../lib/invite'
 import { ghostBtn, primaryBtn } from '../../lib/ui'
 import { useMembers, type WorkspaceInfo } from '../../hooks/useData'
 import Avatar from '../../components/layout/Avatar'
@@ -80,7 +81,7 @@ export default function TeamPage({ info }: { info: NonNullable<WorkspaceInfo> })
     setBackupError(null)
     try { await downloadBackup(b, info.workspace.name) } catch (e) { setBackupError((e as Error).message) }
   }
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState<'code' | 'message' | null>(null)
   const quota = useQuery({ queryKey: ['drive-quota'], queryFn: getDriveQuota, staleTime: 60_000, retry: false })
   const [exporting, setExporting] = useState(false)
   const [exported, setExported] = useState<ExportResult | null>(null)
@@ -95,10 +96,15 @@ export default function TeamPage({ info }: { info: NonNullable<WorkspaceInfo> })
   const q = quota.data
   const pct = q?.limit ? Math.min(100, Math.round((q.used / q.limit) * 100)) : null
 
-  async function copy() {
-    await navigator.clipboard.writeText(code ?? info.workspace.invite_code)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 1500)
+  const invite = code ?? info.workspace.invite_code
+  const message = inviteMessage(info.workspace.name, invite)
+  async function copy(what: 'code' | 'message') {
+    setCodeError(null)
+    try {
+      await navigator.clipboard.writeText(what === 'code' ? invite : message)
+      setCopied(what)
+      setTimeout(() => setCopied(null), 1500)
+    } catch { setCodeError('La copie a été refusée par le navigateur : sélectionne le code et copie-le à la main.') }
   }
 
   return (
@@ -108,14 +114,19 @@ export default function TeamPage({ info }: { info: NonNullable<WorkspaceInfo> })
       <section className="mt-6 rounded-2xl bg-white p-5 shadow dark:bg-slate-800">
         <h2 className="font-medium">Inviter un membre</h2>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Donne ce code : la personne crée son compte, puis le saisit pour rejoindre l'espace.
+          Envoie le message d’invitation : la personne ouvre le lien, crée son compte, et le code est déjà rempli.
         </p>
-        <div className="mt-3 flex items-center gap-3">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button onClick={() => copy('message')} className={primaryBtn}>{copied === 'message' ? 'Message copié ✓' : 'Copier le message d’invitation'}</button>
+          <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer" className={ghostBtn}>Envoyer sur WhatsApp</a>
+        </div>
+        <p className="mt-4 text-xs text-slate-400">Ou seulement le code :</p>
+        <div className="mt-1 flex flex-wrap items-center gap-3">
           <code data-testid="invite-code" className="rounded-lg bg-slate-100 px-4 py-2 text-lg tracking-widest dark:bg-slate-900">
-            {code ?? info.workspace.invite_code}
+            {invite}
           </code>
-          <button onClick={copy} className="rounded-lg bg-indigo-600 px-3 py-2 text-sm text-white hover:bg-indigo-500">
-            {copied ? 'Copié ✓' : 'Copier'}
+          <button onClick={() => copy('code')} className={ghostBtn}>
+            {copied === 'code' ? 'Copié ✓' : 'Copier'}
           </button>
           {isAdmin && <button onClick={newCode} className={ghostBtn}>Changer le code</button>}
         </div>
