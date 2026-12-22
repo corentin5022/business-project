@@ -60,6 +60,7 @@ export default function ProjectFormModal({ workspaceId, project, onClose, onSave
           <label className="flex-1 text-sm">Rendu final
             <input type="date" className={inputCls} value={end} onChange={(e) => setEnd(e.target.value)} /></label>
         </div>
+        <p className="text-xs text-slate-400">Si toutes les tâches sont terminées, le projet est archivé tout seul 14 jours après le rendu final.</p>
         {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" className={ghostBtn} onClick={onClose}>Annuler</button>
