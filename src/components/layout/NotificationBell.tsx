@@ -28,7 +28,7 @@ export default function NotificationBell() {
       </button>
       {open && (
         <div role="dialog" aria-label="Centre de notifications"
-          className="absolute right-0 top-10 z-50 w-96 max-w-[92vw] rounded-2xl border border-slate-200 bg-white shadow-[var(--shadow-pop)] md:left-0 md:right-auto dark:border-slate-700 dark:bg-slate-800">
+          className="absolute right-0 top-10 z-50 w-96 max-w-[92vw] rounded-2xl border border-slate-200 bg-white shadow-[var(--shadow-pop)] dark:border-slate-700 dark:bg-slate-800">
           <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-700">
             <h2 className="font-medium">Notifications</h2>
             <button className="text-sm text-indigo-600 hover:underline dark:text-indigo-400"

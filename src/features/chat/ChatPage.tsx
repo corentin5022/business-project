@@ -148,7 +148,7 @@ export default function ChatPage({ info }: { info: NonNullable<WorkspaceInfo> })
   const canDeleteChannel = channel?.kind === 'topic' && (channel.created_by === uid || info.role === 'admin')
 
   return (
-    <div className="-m-4 flex h-[calc(100dvh-3.5rem-var(--bottom-bar))] md:-m-8 md:h-screen">
+    <div className="-m-4 flex h-[calc(100dvh-6.25rem-2px-env(safe-area-inset-top)-var(--bottom-bar))] md:-m-8">
       <nav aria-label="Canaux" className={(showChannels ? 'block' : 'hidden') + ' w-full shrink-0 overflow-y-auto border-slate-200 p-3 md:block md:w-56 md:border-r dark:border-slate-800'}>
         {grouped.map((g) => (
           <div key={g.title || 'général'} className="mb-3">

@@ -11,7 +11,7 @@ import { useMembers, type WorkspaceInfo } from '../../hooks/useData'
 import Avatar from '../../components/layout/Avatar'
 import DuplicateModal from './DuplicateModal'
 import ProjectActionsModal, { setArchived } from './ProjectActionsModal'
-import { Archive, CalendarDays, CalendarRange, ChartGantt, Columns3, FileText, FolderOpen, LayoutDashboard, List, Palette, Pencil, Plus, Copy } from 'lucide-react'
+import { Archive, CalendarDays, CalendarRange, ChartGantt, Columns3, FileText, FolderOpen, LayoutDashboard, List, Palette, Pencil, Plus, Copy, BookCheck } from 'lucide-react'
 import { Empty, HealthBadge, ProgressBar, Section, Stat, StackedStatusBar, STATUS_STYLE } from '../../components/ui'
 import { projectStats } from '../../lib/health'
 import { STATUSES, STATUS_LABELS } from '../../lib/labels'
@@ -26,8 +26,10 @@ import FilesPanel from '../files/FilesPanel'
 import NotesList from '../notes/NotesList'
 import CanvaPanel from '../canva/CanvaPanel'
 import { useNotes } from '../../hooks/useNotes'
+import DossierPage from '../dossier/DossierPage'
+import { bpProject } from '../../lib/nav'
 
-type Tab = 'overview' | 'kanban' | 'list' | 'calendar' | 'gantt' | 'files' | 'notes' | 'canva'
+type Tab = 'overview' | 'kanban' | 'list' | 'calendar' | 'gantt' | 'files' | 'notes' | 'canva' | 'dossier'
 
 export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo> }) {
   const { projectId } = useParams()
@@ -39,7 +41,7 @@ export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo>
   const { data: members } = useMembers(info.workspace.id)
   const { data: allNotes = [] } = useNotes(info.workspace.id)
   const [params, setParams] = useSearchParams()
-  const [tab, setTab] = useState<Tab>(params.get('onglet') === 'fichiers' ? 'files' : params.get('onglet') === 'notes' ? 'notes' : params.get('onglet') === 'canva' ? 'canva' : 'overview')
+  const [tab, setTab] = useState<Tab>(params.get('onglet') === 'fichiers' ? 'files' : params.get('onglet') === 'notes' ? 'notes' : params.get('onglet') === 'canva' ? 'canva' : params.get('onglet') === 'dossier' ? 'dossier' : 'overview')
   const [localDialog, setDialog] = useState<{ taskId: string | null } | null>(null)
   const linked = params.get('tache')
   const dialog = localDialog ?? (linked ? { taskId: linked } : null)
@@ -106,7 +108,7 @@ export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo>
         </p>
       )}
       <div className="-mx-4 mt-5 flex overflow-x-auto border-b border-slate-200 px-4 md:mx-0 md:px-0 dark:border-white/10">
-        {tabBtn('overview', "Vue d'ensemble", LayoutDashboard)}{tabBtn('kanban', 'Kanban', Columns3)}{tabBtn('list', 'Liste', List)}{tabBtn('calendar', 'Calendrier', CalendarDays)}{tabBtn('gantt', 'Gantt', ChartGantt)}{tabBtn('files', 'Fichiers', FolderOpen)}{tabBtn('notes', 'Notes', FileText)}{tabBtn('canva', 'Canva', Palette)}
+        {tabBtn('overview', "Vue d'ensemble", LayoutDashboard)}{bpProject(projects ?? [])?.id === project.id && tabBtn('dossier', 'Dossier BP', BookCheck)}{tabBtn('kanban', 'Kanban', Columns3)}{tabBtn('list', 'Liste', List)}{tabBtn('calendar', 'Calendrier', CalendarDays)}{tabBtn('gantt', 'Gantt', ChartGantt)}{tabBtn('files', 'Fichiers', FolderOpen)}{tabBtn('notes', 'Notes', FileText)}{tabBtn('canva', 'Canva', Palette)}
       </div>
 
       <div className="mt-6">
@@ -160,6 +162,7 @@ export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo>
             </Section>
           </div>
         )}
+        {tab === 'dossier' && <DossierPage info={info} embedded />}
         {tab === 'kanban' && <KanbanBoard tasks={tasks} allTasks={tasks} deps={deps} people={people} onOpen={(id) => setDialog({ taskId: id })} onMove={move} />}
         {tab === 'calendar' && <CalendarView tasks={tasks} projects={projects ?? []} onOpen={(t) => setDialog({ taskId: t.id })} />}
         {tab === 'gantt' && <GanttPanel projects={[project]} tasks={tasks} deps={deps} people={people} onOpenTask={(t) => setDialog({ taskId: t.id })} />}

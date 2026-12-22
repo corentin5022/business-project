@@ -23,7 +23,7 @@ const TABS = [
 type TabId = (typeof TABS)[number]['id']
 
 // Tout pour préparer le Business Plan : échéances, grille de notation, formulaire du projet, chiffres, questions, minuteur.
-export default function DossierPage({ info }: { info: NonNullable<WorkspaceInfo> }) {
+export default function DossierPage({ info, embedded }: { info: NonNullable<WorkspaceInfo>; embedded?: boolean }) {
   const ws = info.workspace.id
   const { session } = useAuth()
   const uid = session!.user.id
@@ -37,7 +37,9 @@ export default function DossierPage({ info }: { info: NonNullable<WorkspaceInfo>
 
   return (
     <div className="max-w-6xl">
-      <PageHeader eyebrow="Business Plan" title="Dossier et soutenance" subtitle="Rendu écrit le 10 février 2027, soutenance le 17 février 2027." />
+      {embedded
+        ? <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">Rendu écrit le 10 février 2027, soutenance le 17 février 2027.</p>
+        : <PageHeader eyebrow="Business Plan" title="Dossier et soutenance" subtitle="Rendu écrit le 10 février 2027, soutenance le 17 février 2027." />}
       <div className="mb-5 flex flex-wrap gap-1.5" role="tablist" aria-label="Sections du dossier">
         {TABS.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}

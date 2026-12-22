@@ -72,7 +72,7 @@ export default function HelpPage({ info }: { info: NonNullable<WorkspaceInfo> })
           <p>Dans une tâche (avec une deadline), <strong>« Répéter »</strong> programme une récurrence : chaque semaine, toutes les 2 semaines ou chaque mois. Quand tu termines la tâche, la suivante est créée toute seule, avec les mêmes responsables.</p>
         </Item>
         <Item title="Ajouter une tâche en deux secondes">
-          <p>Tape <strong>n</strong> n'importe où (ou clique sur <strong>« Nouvelle tâche »</strong> dans le menu) : une petite fenêtre te demande le titre, le projet et la deadline.</p>
+          <p>Tape <strong>n</strong> n'importe où (ou clique sur <strong>« Nouvelle tâche »</strong> en haut ou dans le menu) : une petite fenêtre te demande le titre, le projet et la deadline.</p>
         </Item>
         <Item title="Me rappeler">
           <p>Dans une tâche, <strong>« Me rappeler »</strong> programme une notification rien que pour toi : dans 1 h, demain 9 h ou à l'heure de ton choix.</p>
@@ -80,11 +80,14 @@ export default function HelpPage({ info }: { info: NonNullable<WorkspaceInfo> })
         <Item title="Épingler un message">
           <p>Passe la souris sur un message du chat et clique sur <strong>📌</strong> : il reste affiché en haut du canal (une consigne, un lien, un code…).</p>
         </Item>
+        <Item title="Le menu et les onglets">
+          <p>Le menu s’ouvre en cliquant sur le <strong>logo</strong> en haut à gauche. Certaines pages sont rangées en onglets : <strong>Actualité</strong> avec Accueil, <strong>Gantt</strong> avec Calendrier, <strong>Idées</strong> avec Chat, <strong>Notes</strong> avec Fichiers, <strong>Bilan</strong> et <strong>Corbeille</strong> avec Équipe. Le <strong>Dossier BP</strong> est un onglet du projet « Business Project ».</p>
+        </Item>
         <Item title="Jalons sur le Gantt">
           <p>Dans le calendrier, quand tu crées un événement important, coche <strong>« Jalon »</strong> : il apparaît aussi sur le Gantt avec un ◆ (rendu du dossier, oral, dépôt…).</p>
         </Item>
         <Item title="Corbeille">
-          <p>Une tâche, une note ou un projet supprimé va dans la <strong>Corbeille</strong> (menu de gauche) pendant 30 jours. Tu peux le <strong>restaurer</strong> en un clic. Tu ne vois que ce que tu as supprimé, les administrateurs voient tout. Les messages d'un canal de projet supprimé ne sont pas récupérables.</p>
+          <p>Une tâche, une note ou un projet supprimé va dans la <strong>Corbeille</strong> (onglet de la page Équipe) pendant 30 jours. Tu peux le <strong>restaurer</strong> en un clic. Tu ne vois que ce que tu as supprimé, les administrateurs voient tout. Les messages d'un canal de projet supprimé ne sont pas récupérables.</p>
         </Item>
         <Item title="Créer et assigner une tâche rapidement">
           <p>Dans <strong>« Mes tâches »</strong>, la barre du haut crée une tâche en quelques secondes : tape le titre, choisis le projet, clique sur <strong>Demain</strong>, <strong>Vendredi</strong>… pour la deadline, puis sur les prénoms de ceux qui s'en occupent. <strong>Entrée</strong> pour créer ; le projet et les responsables restent choisis pour en enchaîner plusieurs. La touche <strong>n</strong> ouvre le même formulaire depuis n'importe où.</p>
@@ -105,7 +108,7 @@ export default function HelpPage({ info }: { info: NonNullable<WorkspaceInfo> })
           <p>Clique sur la cloche, ouvre les préférences de notifications, active les notifications sur ton appareil puis <strong>« M'envoyer un test »</strong>. La page <strong>« Équipe »</strong> montre qui les a activées.</p>
         </Item>
         <Item title="Dossier Business Plan">
-          <p>La page <strong>« Dossier BP »</strong> réunit tout pour préparer le rendu écrit (10 février) et la soutenance (17 février) :</p>
+          <p>L’onglet <strong>« Dossier BP »</strong> du projet « Business Project » réunit tout pour préparer le rendu écrit (10 février) et la soutenance (17 février) :</p>
           <ul className="list-disc space-y-1 pl-5">
             <li><strong>Échéances</strong> : compte à rebours, checklists des consignes (32 pages, police, sommaire…) et le <strong>modèle de projet</strong> qui crée les tâches du dossier d'un clic.</li>
             <li><strong>Auto-évaluation</strong> : la grille de l'école, critère par critère. On voit le total sur 200, la note sur 20 et où gagner des points.</li>

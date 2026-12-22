@@ -1,8 +1,9 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  CalendarDays, CheckSquare, ChartGantt, FileText, FolderOpen, House, LogOut, Menu, MessageSquare, Moon, Newspaper, Plus, Search, Sun, UserCircle, Users, X, CircleHelp, Lightbulb, ChartColumn, Trash2, BookCheck, MoreHorizontal,
+  CalendarDays, CheckSquare, ChevronDown, FolderOpen, House, LogOut, Menu, MessageSquare, Moon, Plus, Search, Sun, UserCircle, Users, X, CircleHelp, BookCheck, MoreHorizontal,
 } from 'lucide-react'
+import { bpProject, isOn, SECTIONS, sectionTabs, type Tab } from '../../lib/nav'
 import { supabase } from '../../lib/supabase'
 import { useTheme } from '../../hooks/useTheme'
 import { useOnline } from '../../hooks/useOnline'
@@ -50,6 +51,12 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
   const location = useLocation()
   useEffect(() => { setMenuOpen(false) }, [location.pathname, location.search])
   useEffect(() => { window.scrollTo(0, 0) }, [location.pathname])
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menuOpen])
   const searchRef = useRef<HTMLInputElement>(null)
   const [search, setSearch] = useState('')
   const { data: unread } = useUnread()
@@ -88,6 +95,12 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
     <span aria-label={`${n} messages non lus`} className="tnum ml-auto rounded-full bg-indigo-600 px-1.5 py-px text-[11px] font-semibold leading-4 text-white">{n}</span>
   )
 
+  const tabs = sectionTabs(location.pathname)
+  const entry = (section: Tab[], label: string, Icon: typeof House, extra?: React.ReactNode) => {
+    const active = section.some((t) => isOn(location.pathname, t.to))
+    return <Link to={section[0].to} className={navCls({ isActive: active })} aria-current={active ? 'page' : undefined}><Icon size={17} />{label}{extra}</Link>
+  }
+
   const sidebarContent = (
     <>
       <div className="mb-4 flex items-center gap-2.5 px-1">
@@ -96,27 +109,17 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
           <p className="truncate text-sm font-bold leading-tight">{info.workspace.name}</p>
           <p className="text-[11px] leading-tight text-slate-400">Business Project</p>
         </div>
-        <NotificationBell />
+        <button onClick={() => setMenuOpen(false)} aria-label="Fermer le menu" className={iconBtn}><X size={18} /></button>
       </div>
-      <form role="search" className="relative mb-3" onSubmit={(e) => { e.preventDefault(); const q = search.trim(); if (q) navigate(`/recherche?q=${encodeURIComponent(q)}`) }}>
-        <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-        <input ref={searchRef} type="search" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Rechercher" placeholder="Rechercher…"
-          className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-14 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-white/5 dark:focus:bg-slate-800" />
-        <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-slate-200 px-1 text-[10px] font-medium text-slate-400 dark:border-white/15">Ctrl K</kbd>
-      </form>
 
-      <button onClick={() => setQuickAdd(true)} className="mb-2 flex items-center gap-2 rounded-lg border border-dashed border-slate-300 px-2.5 py-1.5 text-sm font-medium text-slate-600 transition hover:border-indigo-400 hover:text-indigo-600 dark:border-white/20 dark:text-slate-300"><Plus size={16} />Nouvelle tâche<kbd className="ml-auto rounded border border-slate-200 px-1 text-[10px] font-medium text-slate-400 dark:border-white/15">N</kbd></button>
+      <button onClick={() => { setMenuOpen(false); setQuickAdd(true) }} className="mb-2 flex items-center gap-2 rounded-lg border border-dashed border-slate-300 px-2.5 py-1.5 text-sm font-medium text-slate-600 transition hover:border-indigo-400 hover:text-indigo-600 dark:border-white/20 dark:text-slate-300"><Plus size={16} />Nouvelle tâche<kbd className="ml-auto rounded border border-slate-200 px-1 text-[10px] font-medium text-slate-400 dark:border-white/15">N</kbd></button>
       <nav className="flex flex-col gap-0.5" aria-label="Navigation principale">
-        <NavLink to="/" end className={navCls}><House size={17} />Accueil</NavLink>
-        <NavLink to="/actualite" className={navCls}><Newspaper size={17} />Actualité</NavLink>
+        {entry(SECTIONS.accueil, 'Accueil', House)}
         <NavLink to="/mes-taches" className={navCls}><CheckSquare size={17} />Mes tâches</NavLink>
-        <NavLink to="/calendrier" className={navCls}><CalendarDays size={17} />Calendrier</NavLink>
-        <NavLink to="/gantt" className={navCls}><ChartGantt size={17} />Gantt</NavLink>
-        <NavLink to="/chat" className={navCls}><MessageSquare size={17} />Chat{badge(unreadTotal)}</NavLink>
-        <NavLink to="/notes" className={navCls}><FileText size={17} />Notes</NavLink>
-        <NavLink to="/fichiers" className={navCls}><FolderOpen size={17} />Fichiers</NavLink>
-        <NavLink to="/idees" className={navCls}><Lightbulb size={17} />Idées</NavLink>
-        <NavLink to="/dossier" className={navCls}><BookCheck size={17} />Dossier BP</NavLink>
+        {entry(SECTIONS.calendrier, 'Calendrier', CalendarDays)}
+        {entry(SECTIONS.chat, 'Chat', MessageSquare, badge(unreadTotal))}
+        {entry(SECTIONS.fichiers, 'Fichiers', FolderOpen)}
+        {!bpProject(everyProject) && <NavLink to="/dossier" className={navCls}><BookCheck size={17} />Dossier BP</NavLink>}
       </nav>
 
       <div className="mb-1 mt-5 flex items-center justify-between px-2.5">
@@ -147,9 +150,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
       </nav>
 
       <div className="mt-auto flex flex-col gap-0.5 border-t border-slate-200 pt-3 dark:border-white/10">
-        <NavLink to="/equipe" className={navCls}><Users size={17} />Équipe</NavLink>
-        <NavLink to="/bilan" className={navCls}><ChartColumn size={17} />Bilan</NavLink>
-        <NavLink to="/corbeille" className={navCls}><Trash2 size={17} />Corbeille</NavLink>
+        {entry(SECTIONS.equipe, 'Équipe', Users)}
         <NavLink to="/profil" className={navCls}><UserCircle size={17} />Mon profil</NavLink>
         <NavLink to="/aide" className={navCls}><CircleHelp size={17} />Aide</NavLink>
         <div className="mt-2 flex items-center gap-2 rounded-lg px-1.5 py-1">
@@ -167,30 +168,53 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
 
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-white p-3 md:flex dark:border-white/10 dark:bg-slate-950">
-        {sidebarContent}
-      </aside>
       {menuOpen && (
-        <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Menu">
           <button className="absolute inset-0 bg-black/50" aria-label="Fermer le menu" onClick={() => setMenuOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-y-auto bg-white p-3 shadow-xl dark:bg-slate-950" style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))', paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
-            <button onClick={() => setMenuOpen(false)} aria-label="Fermer le menu" className={iconBtn + ' mb-1 self-end'}><X size={18} /></button>
+          <aside onClick={(e) => { if ((e.target as HTMLElement).closest('a')) setMenuOpen(false) }} className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col overflow-y-auto bg-white p-3 shadow-xl dark:bg-slate-950" style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))', paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
             {sidebarContent}
           </aside>
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Barre du haut sur téléphone */}
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-slate-200 bg-white/90 px-3 backdrop-blur md:hidden dark:border-white/10 dark:bg-slate-900/90" style={{ boxSizing: 'content-box', paddingTop: 'env(safe-area-inset-top)' }}>
-          <Logo size={28} />
-          <span className="flex-1 truncate font-bold">{info.workspace.name}</span>
-          <NavLink to="/recherche" aria-label="Recherche" className={iconBtn}><Search size={18} /></NavLink>
+        {/* Barre du haut : le logo ouvre le menu */}
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-slate-200 bg-white/90 px-3 backdrop-blur md:px-5 dark:border-white/10 dark:bg-slate-900/90" style={{ boxSizing: 'content-box', paddingTop: 'env(safe-area-inset-top)' }}>
+          <button onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu" aria-expanded={menuOpen} title="Ouvrir le menu" className="-ml-1 flex min-w-0 items-center gap-2.5 rounded-lg p-1 text-left hover:bg-slate-100 dark:hover:bg-white/10">
+            <span className="relative shrink-0">
+              <Logo size={30} />
+              {unreadTotal > 0 && <span aria-label={`${unreadTotal} messages non lus`} className="tnum absolute -right-2 -top-1.5 min-w-4 rounded-full bg-indigo-600 px-1 text-center text-[10px] font-bold leading-4 text-white">{unreadTotal}</span>}
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-bold leading-tight">{info.workspace.name}</span>
+              <span className="block text-[11px] leading-tight text-slate-400">Business Project</span>
+            </span>
+            <ChevronDown size={14} className="shrink-0 text-slate-400" />
+          </button>
+          <span className="flex-1" />
+          <form role="search" className="relative hidden w-64 md:block" onSubmit={(e) => { e.preventDefault(); const q = search.trim(); if (q) navigate(`/recherche?q=${encodeURIComponent(q)}`) }}>
+            <Search size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input ref={searchRef} type="search" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Rechercher" placeholder="Rechercher…"
+              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-14 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-white/5 dark:focus:bg-slate-800" />
+            <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-slate-200 px-1 text-[10px] font-medium text-slate-400 dark:border-white/15">Ctrl K</kbd>
+          </form>
+          <button onClick={() => setQuickAdd(true)} title="Nouvelle tâche (touche N)" className="hidden items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-2.5 py-1.5 text-sm font-medium text-slate-600 hover:border-indigo-400 hover:text-indigo-600 md:flex dark:border-white/20 dark:text-slate-300"><Plus size={16} />Tâche</button>
+          <NavLink to="/recherche" aria-label="Recherche" className={iconBtn + ' md:hidden'}><Search size={18} /></NavLink>
           <NotificationBell />
         </header>
         {!online && (
           <div role="alert" className="bg-red-600 px-4 py-2 text-center text-sm text-white">
             Connexion internet perdue. L'appli a besoin d'internet : elle reprendra dès le retour du réseau.
           </div>
+        )}
+        {tabs && (
+          <nav aria-label="Onglets" className="flex h-11 shrink-0 gap-1 overflow-x-auto border-b border-slate-200 px-3 md:px-7 dark:border-white/10">
+            {tabs.map((t) => (
+              <NavLink key={t.to} to={t.to} end={t.to === '/'}
+                className={({ isActive }) => 'relative flex shrink-0 items-center px-3 text-sm font-medium after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full ' + (isActive ? 'text-indigo-700 after:bg-indigo-600 dark:text-indigo-200 dark:after:bg-indigo-400' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100')}>
+                {t.label}
+              </NavLink>
+            ))}
+          </nav>
         )}
         <main className="min-w-0 flex-1 p-4 md:p-8" style={{ paddingBottom: 'calc(var(--bottom-bar) + 1rem)' }}>{!location.pathname.startsWith('/chat') && <InstallBanner />}<ErrorBoundary key={location.pathname}><Suspense fallback={<p className="text-sm text-slate-400" role="status">Chargement…</p>}><Outlet /></Suspense></ErrorBoundary></main>
       </div>
@@ -202,7 +226,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
         <NavLink to="/chat" className={tab}>
           <span className="relative"><MessageSquare size={21} />{unreadTotal > 0 && <span className="tnum absolute -right-2.5 -top-1.5 min-w-4 rounded-full bg-indigo-600 px-1 text-center text-[10px] font-bold leading-4 text-white">{unreadTotal}</span>}</span>Chat
         </NavLink>
-        <button onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu" aria-expanded={menuOpen} className="flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400"><Menu size={21} />Menu</button>
+        <button onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu (bas de l’écran)" aria-expanded={menuOpen} className="flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400"><Menu size={21} />Menu</button>
       </nav>
 
       <WriteErrorToast />
