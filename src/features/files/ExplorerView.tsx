@@ -4,7 +4,8 @@ import { formatSize, normalizeLink, sizeLabel } from '../../lib/drive'
 import { formatDateTime } from '../../lib/dates'
 import type { FileRow, FolderRow, Profile, Project } from '../../lib/types'
 import { ghostBtn, inputCls, primaryBtn } from '../../lib/ui'
-import { FileGlyph, kindOf, KIND_META } from './fileKinds'
+import { FileGlyph, metaOf } from './fileKinds'
+import { DEFAULT_HINT, PRESETS } from '../../lib/quickLinks'
 import { breadcrumb, canMoveTo, descendants, listLocation, ROOT, sameLoc, sortFiles, type Loc, type SortKey } from './explorerModel'
 import Thumb from './Thumb'
 import PreviewModal from './PreviewModal'
@@ -47,10 +48,11 @@ export default function ExplorerView({ projects, folders, files, people, uid, is
   const [query, setQuery] = useState('')
   const [sel, setSel] = useState<string[]>([])
   const [preview, setPreview] = useState<FileRow | null>(null)
+  const openFile = (f: FileRow) => (f.url ? void window.open(f.url, '_blank', 'noopener,noreferrer') : setPreview(f))
   const [open, setOpen] = useState<Set<string>>(new Set(['general', 'projects']))
   const [creating, setCreating] = useState(false)
   const [name, setName] = useState('')
-  const [linking, setLinking] = useState<{ url: string; name: string; error?: string } | null>(null)
+  const [linking, setLinking] = useState<{ url: string; name: string; hint: string; error?: string } | null>(null)
   const [renaming, setRenaming] = useState<{ kind: 'file' | 'folder'; id: string } | null>(null)
   const [dropTarget, setDropTarget] = useState<string | null>(null)
   const [dropZone, setDropZone] = useState(false)
@@ -232,7 +234,7 @@ export default function ExplorerView({ projects, folders, files, people, uid, is
         <input ref={input} type="file" multiple hidden onChange={(e) => { if (e.target.files?.length) void actions.upload(Array.from(e.target.files), loc); e.target.value = '' }} />
         <button className={primaryBtn + ' inline-flex items-center gap-1.5'} disabled={!canWrite || !!busy} onClick={() => input.current?.click()} title={canWrite ? '' : 'Ouvre un projet ou le Général pour envoyer des fichiers'}><Upload size={15} /> Envoyer</button>
         <button className={ghostBtn + ' inline-flex items-center gap-1.5'} disabled={!canWrite} onClick={() => setCreating((v) => !v)}><FolderPlus size={15} /> Nouveau dossier</button>
-        <button className={ghostBtn + ' inline-flex items-center gap-1.5'} disabled={!canWrite} onClick={() => setLinking((v) => (v ? null : { url: '', name: '' }))} title="Pour un document trop lourd : colle l’adresse Google Drive, Canva, YouTube…"><Link2 size={15} /> Ajouter un lien</button>
+        <button className={ghostBtn + ' inline-flex items-center gap-1.5'} disabled={!canWrite} onClick={() => setLinking((v) => (v ? null : { url: '', name: '', hint: DEFAULT_HINT }))} title="Canva, document ou Excel partagé, ou un fichier trop lourd"><Link2 size={15} /> Ajouter un raccourci</button>
         {curFolder && renaming?.id !== curFolder.id && (
           <>
             <button className={ghostBtn + ' inline-flex items-center gap-1.5'} onClick={() => setRenaming({ kind: 'folder', id: curFolder.id })}><Pencil size={14} /> Renommer le dossier</button>
@@ -262,10 +264,14 @@ export default function ExplorerView({ projects, folders, files, people, uid, is
           await actions.addLink(linking.name.trim() || new URL(url).hostname, url, loc)
           setLinking(null)
         }}>
-          <input className={inputCls + ' min-w-48 flex-1'} autoFocus placeholder="Adresse du lien (https://…)" value={linking.url} onChange={(e) => setLinking({ ...linking, url: e.target.value, error: undefined })} aria-label="Adresse du lien" />
+          <div className="flex basis-full flex-wrap gap-2 text-xs">
+            {PRESETS.map((p) => <button type="button" key={p.button} className="rounded-full bg-slate-100 px-3 py-1 font-medium hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600" onClick={() => setLinking({ url: p.url, name: p.name, hint: p.hint })}>{p.button}</button>)}
+          </div>
+          <input className={inputCls + ' min-w-48 flex-1'} autoFocus placeholder="Adresse (https://…)" value={linking.url} onChange={(e) => setLinking({ ...linking, url: e.target.value, error: undefined })} aria-label="Adresse du lien" />
           <input className={inputCls + ' max-w-xs'} maxLength={255} placeholder="Nom (ex. Support d’oral)" value={linking.name} onChange={(e) => setLinking({ ...linking, name: e.target.value })} aria-label="Nom du lien" />
           <button className={primaryBtn} type="submit" disabled={!linking.url.trim()}>Ajouter</button>
           <button className={ghostBtn} type="button" onClick={() => setLinking(null)}>Annuler</button>
+          <p className="basis-full text-xs text-slate-500 dark:text-slate-400">{linking.hint}</p>
           {linking.error && <p role="alert" className="basis-full text-sm text-red-600 dark:text-red-400">{linking.error}</p>}
         </form>
       )}
@@ -327,12 +333,13 @@ export default function ExplorerView({ projects, folders, files, people, uid, is
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {shownFiles.map((f) => (
                 <div key={f.id} draggable={!f.task_id && !f.message_id} onDragStart={(e) => onDragStartFile(e, f)}
-                  onClick={(e) => toggleSel(f.id, e)} onDoubleClick={() => setPreview(f)}
+                  onClick={(e) => toggleSel(f.id, e)} onDoubleClick={() => openFile(f)}
                   className={'flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border p-2.5 text-center ' + (sel.includes(f.id) ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950' : 'border-transparent hover:bg-slate-50 dark:hover:bg-white/5')}
                   role="button" tabIndex={0} aria-pressed={sel.includes(f.id)} aria-label={f.name}
-                  onKeyDown={(e) => { if (e.key === 'Enter') setPreview(f); else if (e.key === ' ') { e.preventDefault(); toggleSel(f.id, e) } }}>
+                  onKeyDown={(e) => { if (e.key === 'Enter') openFile(f); else if (e.key === ' ') { e.preventDefault(); toggleSel(f.id, e) } }}>
                   <Thumb file={f} size={84} />
                   <span className="line-clamp-2 w-full break-words text-sm leading-tight">{f.name}</span>
+                  {f.url && <a href={f.url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()} className="rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-200">Ouvrir ↗</a>}
                   <span className="text-xs text-slate-400">{sizeLabel(f)}{searching ? ' · ' + where(f) : ''}</span>
                 </div>
               ))}
@@ -350,11 +357,11 @@ export default function ExplorerView({ projects, folders, files, people, uid, is
                 </thead>
                 <tbody>
                   {shownFiles.map((f) => (
-                    <tr key={f.id} draggable={!f.task_id && !f.message_id} onDragStart={(e) => onDragStartFile(e, f)} onClick={(e) => toggleSel(f.id, e)} onDoubleClick={() => setPreview(f)}
+                    <tr key={f.id} draggable={!f.task_id && !f.message_id} onDragStart={(e) => onDragStartFile(e, f)} onClick={(e) => toggleSel(f.id, e)} onDoubleClick={() => openFile(f)}
                       className={'cursor-pointer border-b border-slate-100 dark:border-slate-700/60 ' + (sel.includes(f.id) ? 'bg-indigo-50 dark:bg-indigo-950' : 'hover:bg-slate-50 dark:hover:bg-white/5')}>
-                      <td className="px-3 py-1.5"><span className="flex items-center gap-2"><FileGlyph mime={f.mime_type} name={f.name} size={26} /><span className="truncate">{f.name}</span></span></td>
+                      <td className="px-3 py-1.5"><span className="flex items-center gap-2"><FileGlyph mime={f.mime_type} name={f.name} url={f.url} size={26} /><span className="truncate">{f.name}</span>{f.url && <a href={f.url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="shrink-0 rounded-md px-1.5 text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-300">Ouvrir ↗</a>}</span></td>
                       {showWhere && <td className="px-3 py-1.5 text-slate-500">{where(f)}</td>}
-                      <td className="hidden px-3 py-1.5 text-slate-500 sm:table-cell">{KIND_META[kindOf(f.mime_type, f.name)].label}</td>
+                      <td className="hidden px-3 py-1.5 text-slate-500 sm:table-cell">{metaOf(f).label}</td>
                       <td className="tnum px-3 py-1.5 text-slate-500">{sizeLabel(f)}</td>
                       <td className="hidden px-3 py-1.5 text-slate-500 md:table-cell">{formatDateTime(f.created_at)}</td>
                       <td className="hidden px-3 py-1.5 text-slate-500 md:table-cell">{who(f)}</td>
@@ -389,7 +396,7 @@ export default function ExplorerView({ projects, folders, files, people, uid, is
               <div className="mx-auto"><Thumb file={one} size={140} /></div>
               {renaming?.kind === 'file' && renaming.id === one.id ? renameRow('file', one.id, one.name) : <p className="break-words text-center font-semibold">{one.name}</p>}
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
-                <dt>Type</dt><dd>{KIND_META[kindOf(one.mime_type, one.name)].label}</dd>
+                <dt>Type</dt><dd>{metaOf(one).label}</dd>
                 <dt>Taille</dt><dd>{sizeLabel(one)}</dd>
                 <dt>Ajouté</dt><dd>{formatDateTime(one.created_at)}</dd>
                 <dt>Par</dt><dd>{who(one)}</dd>

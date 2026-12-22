@@ -1,4 +1,5 @@
-import { File as FileIcon, FileArchive, FileImage, FileSpreadsheet, FileText, FileType2, Film, Link2, Music, Presentation, type LucideIcon } from 'lucide-react'
+import { ClipboardList, File as FileIcon, FileArchive, FileImage, FileSpreadsheet, FileText, FileType2, Film, Folder, Link2, Music, Palette, Presentation, type LucideIcon } from 'lucide-react'
+import { linkKind, type LinkKind } from '../../lib/quickLinks'
 import { LINK_MIME } from '../../lib/drive'
 
 export type Kind = 'link' | 'image' | 'pdf' | 'doc' | 'sheet' | 'slides' | 'archive' | 'video' | 'audio' | 'text' | 'other'
@@ -32,8 +33,22 @@ export const KIND_META: Record<Kind, { label: string; Icon: LucideIcon; color: s
   other: { label: 'Fichier', Icon: FileIcon, color: '#64748b' },
 }
 
-export function FileGlyph({ mime, name, size = 40 }: { mime: string | null; name: string; size?: number }) {
-  const { Icon, color } = KIND_META[kindOf(mime, name)]
+// Un raccourci prend l'icône de l'endroit où il emmène.
+export const LINK_META: Record<LinkKind, { label: string; Icon: LucideIcon; color: string }> = {
+  canva: { label: 'Canva', Icon: Palette, color: '#0891b2' },
+  doc: { label: 'Document partagé', Icon: FileText, color: '#2563eb' },
+  sheet: { label: 'Excel / tableur partagé', Icon: FileSpreadsheet, color: '#16a34a' },
+  slides: { label: 'Présentation partagée', Icon: Presentation, color: '#ea580c' },
+  form: { label: 'Formulaire', Icon: ClipboardList, color: '#7c3aed' },
+  drive: { label: 'Dossier partagé', Icon: Folder, color: '#ca8a04' },
+  other: KIND_META.link,
+}
+
+export const metaOf = (f: { mime_type: string | null; name: string; url?: string | null }) =>
+  f.url ? LINK_META[linkKind(f.url)] : KIND_META[kindOf(f.mime_type, f.name)]
+
+export function FileGlyph({ mime, name, url, size = 40 }: { mime: string | null; name: string; url?: string | null; size?: number }) {
+  const { Icon, color } = metaOf({ mime_type: mime, name, url })
   return (
     <span className="grid shrink-0 place-items-center rounded-xl" style={{ width: size, height: size, background: color + '22', color }}>
       <Icon size={Math.round(size * 0.55)} />

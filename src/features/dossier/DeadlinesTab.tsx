@@ -62,7 +62,7 @@ export default function DeadlinesTab({ ws, uid, check, save }: {
 }) {
   const nav = useNavigate()
   const qc = useQueryClient()
-  const { data: projects = [] } = useProjects(ws)
+  const { data: projects = [] } = useProjects(ws, { all: true })
   const exists = projects.some((p) => p.name.trim().toLowerCase() === 'business plan')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)

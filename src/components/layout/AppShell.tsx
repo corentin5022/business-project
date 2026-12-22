@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  CalendarDays, CheckSquare, ChartGantt, FileText, FolderOpen, House, LogOut, Menu, MessageSquare, Moon, Newspaper, Plus, Search, Sun, UserCircle, Users, X, CircleHelp, Lightbulb, ChartColumn, Trash2, BookCheck,
+  CalendarDays, CheckSquare, ChartGantt, FileText, FolderOpen, House, LogOut, Menu, MessageSquare, Moon, Newspaper, Plus, Search, Sun, UserCircle, Users, X, CircleHelp, Lightbulb, ChartColumn, Trash2, BookCheck, MoreHorizontal,
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useTheme } from '../../hooks/useTheme'
@@ -10,6 +10,7 @@ import { useProfile, type WorkspaceInfo } from '../../hooks/useData'
 import { useProjects, useTasks } from '../../hooks/useProjects'
 import { useRealtimeSync } from '../../hooks/useRealtime'
 import ProjectFormModal from '../../features/projects/ProjectFormModal'
+import ProjectActionsModal from '../../features/projects/ProjectActionsModal'
 import NotificationBell from './NotificationBell'
 import { useNotificationListener } from '../../hooks/useNotifications'
 import Avatar from './Avatar'
@@ -37,6 +38,10 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
   const navigate = useNavigate()
   const { data: profile } = useProfile()
   const { data: projects = [] } = useProjects(info.workspace.id)
+  const { data: everyProject = [] } = useProjects(info.workspace.id, { all: true })
+  const archived = everyProject.filter((p) => p.archived_at)
+  const [managed, setManaged] = useState<string | null>(null)
+  const [showArchived, setShowArchived] = useState(false)
   const { data: tasks = [] } = useTasks()
   const [creating, setCreating] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -122,14 +127,23 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
         {projects.map((p) => {
           const s = stats.get(p.id)
           return (
-            <NavLink key={p.id} to={`/projets/${p.id}`} className={navCls}>
+            <div key={p.id} className="group relative flex items-center">
+            <NavLink to={`/projets/${p.id}`} className={(a) => navCls(a) + ' min-w-0 flex-1 pr-8'}>
               <span className="flex h-[17px] w-[17px] items-center justify-center"><Ring pct={s?.pct ?? 0} color={p.color} size={16} /></span>
               <span className="truncate">{p.name}</span>
               {s && s.overdue > 0 && <span title={`${s.overdue} en retard`} className="tnum ml-auto rounded-full bg-red-100 px-1.5 text-[11px] font-semibold text-red-700 dark:bg-red-500/20 dark:text-red-300">{s.overdue}</span>}
             </NavLink>
+            <button type="button" onClick={() => setManaged(p.id)} aria-label={`Archiver ou supprimer ${p.name}`} title="Archiver ou supprimer" className="absolute right-1 rounded-md p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700 focus:opacity-100 md:opacity-0 md:group-hover:opacity-100 dark:hover:bg-white/10 dark:hover:text-white"><MoreHorizontal size={15} /></button>
+            </div>
           )
         })}
         {projects.length === 0 && <p className="px-2.5 text-sm text-slate-400">Aucun projet.</p>}
+        {archived.length > 0 && (
+          <>
+            <button type="button" aria-expanded={showArchived} onClick={() => setShowArchived((v) => !v)} className="px-2.5 py-1 text-left text-xs text-slate-400 hover:underline">📦 Archivés ({archived.length})</button>
+            {showArchived && archived.map((p) => <NavLink key={p.id} to={`/projets/${p.id}`} className={(a) => navCls(a) + ' opacity-70'}><span className="truncate">{p.name}</span></NavLink>)}
+          </>
+        )}
       </nav>
 
       <div className="mt-auto flex flex-col gap-0.5 border-t border-slate-200 pt-3 dark:border-white/10">
@@ -193,6 +207,10 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
 
       <WriteErrorToast />
       <WelcomeTour />
+      {(() => {
+        const p = everyProject.find((x) => x.id === managed)
+        return p ? <ProjectActionsModal key={p.id} project={p} isAdmin={info.role === 'admin'} onClose={() => setManaged(null)} /> : null
+      })()}
       {shortcutsOpen && <ShortcutsHelp onClose={() => setShortcutsOpen(false)} />}
       {quickAdd && <QuickAddTask projects={projects} defaultProject={location.pathname.match(/^\/projets\/([^/]+)/)?.[1]} onClose={() => setQuickAdd(false)} />}
 

@@ -92,8 +92,14 @@ export default function HelpPage({ info }: { info: NonNullable<WorkspaceInfo> })
         <Item title="Ajouter une partie ou un jalon dans le Gantt">
           <p>Sur la page <strong>Gantt</strong>, le bouton <strong>« Partie »</strong> ajoute une barre (nom, début, fin, responsables, et « commence après » pour la relier à une autre). Le bouton <strong>« Jalon »</strong> pose une date clé (un rendu, un oral) qui apparaît aussi dans le calendrier.</p>
         </Item>
-        <Item title="Ajouter un lien quand un fichier est trop lourd">
-          <p>Dans <strong>« Fichiers »</strong>, ouvre un projet ou le Général, puis <strong>« Ajouter un lien »</strong> : colle l'adresse du document (Google Drive, Canva, YouTube…). Il se range dans les dossiers comme un fichier. Vérifie que le document est partagé avec l'équipe.</p>
+        <Item title="Archiver ou supprimer un projet">
+          <p>Dans la liste des projets, clique sur les <strong>« … »</strong> à droite du nom. <strong>Archiver</strong> le cache sans rien perdre (retrouve-le sous « Archivés »). Une case permet de compresser au passage les images du projet pour gagner de la place. <strong>Supprimer</strong> est réservé aux administrateurs et demande de cocher la confirmation.</p>
+        </Item>
+        <Item title="Publier dans le fil d'actualité">
+          <p>Dans <strong>« Actualité »</strong>, écris dans <strong>« Quoi de neuf ? »</strong>, ajoute si tu veux un <strong>raccourci</strong> (l'aperçu s'affiche) ou une <strong>photo</strong>, puis <strong>Publier</strong>. Chacun peut aimer et commenter. Les photos sont rangées dans Fichiers, dossier <strong>Général › Publications</strong>.</p>
+        </Item>
+        <Item title="Raccourcis vers Canva, un document ou un Excel partagé">
+          <p>Dans <strong>« Fichiers »</strong>, ouvre le dossier voulu puis <strong>« Ajouter un raccourci »</strong> : choisis Canva, document ou Excel et colle le lien de partage. Le raccourci se range comme un fichier ; <strong>Ouvrir ↗</strong> t'y emmène. Ça marche aussi pour un fichier trop lourd à envoyer. La page <strong>« Dossier BP », onglet « Raccourcis »</strong>, les réunit tous. Pour que l'équipe puisse modifier un document, autorise la modification au moment du partage.</p>
         </Item>
         <Item title="Vérifier que les notifications arrivent">
           <p>Clique sur la cloche, ouvre les préférences de notifications, active les notifications sur ton appareil puis <strong>« M'envoyer un test »</strong>. La page <strong>« Équipe »</strong> montre qui les a activées.</p>

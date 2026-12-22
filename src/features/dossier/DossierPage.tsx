@@ -9,6 +9,7 @@ import CardTab from './CardTab'
 import FiguresTab from './FiguresTab'
 import QuestionsTab from './QuestionsTab'
 import OralTab from './OralTab'
+import ShortcutsTab from './ShortcutsTab'
 
 const TABS = [
   { id: 'echeances', label: 'Échéances' },
@@ -17,6 +18,7 @@ const TABS = [
   { id: 'chiffres', label: 'Chiffres clés' },
   { id: 'jury', label: 'Questions du jury' },
   { id: 'oral', label: 'Répétition d’oral' },
+  { id: 'raccourcis', label: 'Raccourcis' },
 ] as const
 type TabId = (typeof TABS)[number]['id']
 
@@ -50,6 +52,7 @@ export default function DossierPage({ info }: { info: NonNullable<WorkspaceInfo>
       {tab === 'chiffres' && <FiguresTab values={data.chiffre} rows={rows} people={people} save={(key, v) => save('chiffre', key, v)} />}
       {tab === 'jury' && <QuestionsTab ws={ws} uid={uid} people={people} />}
       {tab === 'oral' && <OralTab members={list} />}
+      {tab === 'raccourcis' && <ShortcutsTab ws={ws} uid={uid} isAdmin={info.role === 'admin'} />}
     </div>
   )
 }

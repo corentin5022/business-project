@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { FileGlyph } from './fileKinds'
 import { fetchFileBlob, fileIcon, formatSize, isImage, saveBlob } from '../../lib/drive'
 import type { FileChipData } from '../../lib/types'
 import Modal from '../../components/ui/Modal'
@@ -25,7 +26,7 @@ export default function FileLink({ file, compact }: { file: FileChipData; compac
   if (file.url) return (
     <a href={file.url} target="_blank" rel="noopener noreferrer" title={file.url}
       className="inline-flex max-w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm hover:border-indigo-400 dark:border-slate-600 dark:bg-slate-800">
-      <span aria-hidden>🔗</span><span className="truncate">{file.name}</span>
+      <FileGlyph mime={file.mime_type} name={file.name} url={file.url} size={20} /><span className="truncate">{file.name}</span>
     </a>
   )
 

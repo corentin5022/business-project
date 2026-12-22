@@ -1,5 +1,5 @@
 import type { FileRow, FolderRow, Project } from '../../lib/types'
-import { kindOf, KIND_META } from './fileKinds'
+import { metaOf } from './fileKinds'
 
 // Où l'on se trouve dans l'explorateur.
 export type Loc =
@@ -48,7 +48,7 @@ export const canMoveTo = (f: FileRow, projectId: string | null) => isShelf(f) &&
 export type SortKey = 'name' | 'date' | 'size' | 'type'
 export function sortFiles(list: FileRow[], key: SortKey, asc: boolean): FileRow[] {
   const dir = asc ? 1 : -1
-  const type = (f: FileRow) => KIND_META[kindOf(f.mime_type, f.name)].label
+  const type = (f: FileRow) => metaOf(f).label
   return [...list].sort((a, b) => {
     let c = 0
     if (key === 'name') c = a.name.localeCompare(b.name, 'fr', { numeric: true, sensitivity: 'base' })

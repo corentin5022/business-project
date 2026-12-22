@@ -39,7 +39,7 @@ export default function SearchPage({ info }: { info: NonNullable<WorkspaceInfo> 
   const [params, setParams] = useSearchParams()
   const urlQuery = params.get('q') ?? ''
   const [text, setText] = useState(urlQuery)
-  const { data: projects = [] } = useProjects(info.workspace.id)
+  const { data: projects = [] } = useProjects(info.workspace.id, { all: true })
   const { data: channels = [] } = useChannels(info.workspace.id)
   const { data: hits = [], isFetching, error } = useSearch(urlQuery)
 

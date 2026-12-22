@@ -4,9 +4,13 @@ import type { Comment, Dependency, HistoryEntry, Profile, Project, Subtask, Task
 
 const TASK_SELECT = '*, task_assignees(user_id, done_at, done_note), subtasks(id, done)'
 
-export function useProjects(workspaceId: string) {
+const active = (list: Project[]) => list.filter((p) => !p.archived_at)
+
+// Par défaut les projets archivés sont cachés ; « all » les garde (fichiers, notes, recherche…).
+export function useProjects(workspaceId: string, opts: { all?: boolean } = {}) {
   return useQuery({
     queryKey: ['projects', workspaceId],
+    select: opts.all ? undefined : active,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('projects').select('*').eq('workspace_id', workspaceId).order('created_at')
@@ -21,11 +25,12 @@ export function useTasks(projectId?: string) {
   return useQuery({
     queryKey: ['tasks', projectId ?? 'all'],
     queryFn: async () => {
-      let q = supabase.from('tasks').select(TASK_SELECT).order('due_at', { ascending: true, nullsFirst: false })
-      if (projectId) q = q.eq('project_id', projectId)
+      // toutes les tâches = sans celles des projets archivés
+      let q = supabase.from('tasks').select(projectId ? TASK_SELECT : TASK_SELECT + ', projects!inner(archived_at)').order('due_at', { ascending: true, nullsFirst: false })
+      q = projectId ? q.eq('project_id', projectId) : q.is('projects.archived_at', null)
       const { data, error } = await q
       if (error) throw error
-      return data as Task[]
+      return data as unknown as Task[]
     },
   })
 }

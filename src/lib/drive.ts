@@ -26,7 +26,7 @@ export type UploadResult = { file: { id: string; name: string; mime_type: string
 export async function uploadFile(file: File, t: UploadTarget): Promise<UploadResult> {
   const prepared = await prepareForUpload(file, MAX_FILE_MB * 1024 * 1024)
   const f = prepared.file
-  if (f.size > MAX_FILE_MB * 1024 * 1024) throw new Error(`« ${file.name} » dépasse ${MAX_FILE_MB} Mo, même compressé. Mets-le sur Google Drive ou Canva, puis utilise « Ajouter un lien » dans la page Fichiers.`)
+  if (f.size > MAX_FILE_MB * 1024 * 1024) throw new Error(`« ${file.name} » dépasse ${MAX_FILE_MB} Mo, même compressé. Mets-le sur Google Drive ou Canva, puis utilise « Ajouter un raccourci » dans la page Fichiers.`)
   const form = new FormData()
   form.append('file', f)
   if (t.workspaceId) form.append('workspace_id', t.workspaceId)

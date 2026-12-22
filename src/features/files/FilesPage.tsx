@@ -20,7 +20,7 @@ export default function FilesPage({ info }: { info: NonNullable<WorkspaceInfo> }
   const uid = session!.user.id
   const qc = useQueryClient()
   const { data: members } = useMembers(ws)
-  const { data: projects = [] } = useProjects(ws)
+  const { data: projects = [] } = useProjects(ws, { all: true })
   const { data: files = [] } = useFiles({ workspaceId: ws })
   const { data: folders = [] } = useFolders(ws)
   const quota = useQuery({ queryKey: ['drive-quota'], queryFn: getDriveQuota, staleTime: 60_000, retry: false })
@@ -59,7 +59,7 @@ export default function FilesPage({ info }: { info: NonNullable<WorkspaceInfo> }
       const { error: e } = await supabase.from('files').insert({ workspace_id: ws, project_id: loc.area === 'project' ? loc.projectId : null, folder_id: loc.folderId, name, url, mime_type: LINK_MIME, uploaded_by: uid })
       if (e) throw e
       await refresh()
-      setNotice(`Lien « ${name} » ajouté.`)
+      setNotice(`Raccourci « ${name} » ajouté.`)
     }),
     newFolder: (name, loc) => run(async () => {
       if (loc.area !== 'general' && loc.area !== 'project') return

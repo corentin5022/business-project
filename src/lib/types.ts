@@ -24,6 +24,7 @@ export type Status = 'todo' | 'in_progress' | 'in_review' | 'done'
 export type Priority = 'low' | 'medium' | 'high' | 'urgent'
 
 export type Project = {
+  archived_at?: string | null // archivé : caché des listes, rien n’est supprimé
   id: string
   workspace_id: string
   name: string

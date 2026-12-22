@@ -11,7 +11,7 @@ import NotesList from './NotesList'
 export default function NotesPage({ info }: { info: NonNullable<WorkspaceInfo> }) {
   const ws = info.workspace.id
   const { data: members } = useMembers(ws)
-  const { data: projects = [] } = useProjects(ws)
+  const { data: projects = [] } = useProjects(ws, { all: true })
   const { data: notes = [], isLoading } = useNotes(ws)
   const [q, setQ] = useState('')
   const people = useMemo(() => new Map<string, Profile>((members ?? []).flatMap((m) => (m.profiles ? [[m.user_id, m.profiles] as [string, Profile]] : []))), [members])

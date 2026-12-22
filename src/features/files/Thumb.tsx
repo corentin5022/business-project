@@ -40,7 +40,7 @@ export default function Thumb({ file, size }: { file: FileRow; size: number }) {
 
   return (
     <div ref={ref} className="grid place-items-center overflow-hidden rounded-xl" style={{ width: size, height: size }}>
-      {url ? <img src={url} alt="" className="h-full w-full object-cover" draggable={false} /> : <FileGlyph mime={file.mime_type} name={file.name} size={Math.round(size * 0.7)} />}
+      {url ? <img src={url} alt="" className="h-full w-full object-cover" draggable={false} /> : <FileGlyph mime={file.mime_type} name={file.name} url={file.url} size={Math.round(size * 0.7)} />}
     </div>
   )
 }

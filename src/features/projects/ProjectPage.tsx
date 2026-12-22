@@ -10,7 +10,8 @@ import { useDependencies, useProjects, useTasks } from '../../hooks/useProjects'
 import { useMembers, type WorkspaceInfo } from '../../hooks/useData'
 import Avatar from '../../components/layout/Avatar'
 import DuplicateModal from './DuplicateModal'
-import { CalendarDays, CalendarRange, ChartGantt, Columns3, FileText, FolderOpen, LayoutDashboard, List, Palette, Pencil, Plus, Copy } from 'lucide-react'
+import ProjectActionsModal, { setArchived } from './ProjectActionsModal'
+import { Archive, CalendarDays, CalendarRange, ChartGantt, Columns3, FileText, FolderOpen, LayoutDashboard, List, Palette, Pencil, Plus, Copy } from 'lucide-react'
 import { Empty, HealthBadge, ProgressBar, Section, Stat, StackedStatusBar, STATUS_STYLE } from '../../components/ui'
 import { projectStats } from '../../lib/health'
 import { STATUSES, STATUS_LABELS } from '../../lib/labels'
@@ -31,7 +32,7 @@ type Tab = 'overview' | 'kanban' | 'list' | 'calendar' | 'gantt' | 'files' | 'no
 export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo> }) {
   const { projectId } = useParams()
   const qc = useQueryClient()
-  const { data: projects, isLoading } = useProjects(info.workspace.id)
+  const { data: projects, isLoading } = useProjects(info.workspace.id, { all: true })
   const project = projects?.find((p) => p.id === projectId)
   const { data: tasks = [] } = useTasks(projectId)
   const { data: deps = [] } = useDependencies()
@@ -45,6 +46,7 @@ export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo>
   const closeDialog = () => { setDialog(null); if (linked) setParams({}, { replace: true }) }
   const [editing, setEditing] = useState(false)
   const [duplicating, setDuplicating] = useState(false)
+  const [managing, setManaging] = useState(false)
 
   const people = useMemo(() => new Map<string, Profile>((members ?? []).flatMap((m) => (m.profiles ? [[m.user_id, m.profiles] as [string, Profile]] : []))), [members])
 
@@ -93,9 +95,16 @@ export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo>
         <div className="flex w-full gap-2 sm:ml-auto sm:w-auto">
           <button className={ghostBtn} onClick={() => setDuplicating(true)} title="Copier la structure de ce projet (tâches et sous-tâches, sans dates ni responsables)"><Copy size={15} />Dupliquer</button>
           <button className={ghostBtn} onClick={() => setEditing(true)}><Pencil size={15} />Modifier</button>
+          <button className={ghostBtn} onClick={() => setManaging(true)} title="Archiver ou supprimer ce projet" aria-label="Archiver ou supprimer ce projet"><Archive size={15} /></button>
           <button className={primaryBtn} onClick={() => setDialog({ taskId: null })}><Plus size={16} />Tâche</button>
         </div>
       </div>
+      {project.archived_at && (
+        <p role="status" className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+          <span className="flex-1">📦 Ce projet est archivé : il n’apparaît plus dans les listes et ses rappels sont coupés.</span>
+          <button className={ghostBtn} onClick={async () => { if (await setArchived(project.id, false)) await qc.invalidateQueries() }}>Désarchiver</button>
+        </p>
+      )}
       <div className="-mx-4 mt-5 flex overflow-x-auto border-b border-slate-200 px-4 md:mx-0 md:px-0 dark:border-white/10">
         {tabBtn('overview', "Vue d'ensemble", LayoutDashboard)}{tabBtn('kanban', 'Kanban', Columns3)}{tabBtn('list', 'Liste', List)}{tabBtn('calendar', 'Calendrier', CalendarDays)}{tabBtn('gantt', 'Gantt', ChartGantt)}{tabBtn('files', 'Fichiers', FolderOpen)}{tabBtn('notes', 'Notes', FileText)}{tabBtn('canva', 'Canva', Palette)}
       </div>
@@ -173,6 +182,7 @@ export default function ProjectPage({ info }: { info: NonNullable<WorkspaceInfo>
       </div>
 
       {dialog && <TaskDialog taskId={dialog.taskId} projectId={project.id} people={people} onClose={closeDialog} />}
+      {managing && <ProjectActionsModal project={project} isAdmin={info.role === 'admin'} onClose={() => setManaging(false)} />}
       {duplicating && <DuplicateModal project={project} onClose={() => setDuplicating(false)} />}
       {editing && <ProjectFormModal workspaceId={info.workspace.id} project={project} onClose={() => setEditing(false)} />}
     </div>
