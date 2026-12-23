@@ -1,9 +1,10 @@
-import { useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../features/auth/AuthProvider'
 import { showDesktopNotification } from '../lib/desktopNotify'
+import { closeRead, isSeenOn } from '../lib/notifRead'
 import { NOTIF_TYPES, defaultChannels, type AppNotification, type Channels, type NotifType } from '../lib/notificationTypes'
 
 export function useNotifications(onlyInApp = true) {
@@ -29,6 +30,7 @@ export function useNotificationListener() {
   const uid = session?.user.id
   const qc = useQueryClient()
   const navigate = useNavigate()
+  useClearNotifications()
   useEffect(() => {
     if (!uid) return
     const channel = supabase
@@ -44,6 +46,39 @@ export function useNotificationListener() {
       .subscribe()
     return () => { supabase.removeChannel(channel) }
   }, [uid, qc, navigate])
+}
+
+// Une notification ouverte, ou dont on consulte la page, passe en « lue » et quitte le téléphone.
+function useClearNotifications() {
+  const qc = useQueryClient()
+  const { pathname, search } = useLocation()
+  const { data: items } = useNotifications(false)
+  const [wake, setWake] = useState(0) // l'appli revient à l'écran, ou une notification vient d'être touchée
+
+  useEffect(() => {
+    const refresh = () => qc.invalidateQueries({ queryKey: ['notifications'] })
+    const onShow = () => { if (document.visibilityState === 'visible') { void refresh(); setWake((n) => n + 1) } }
+    const onTap = (e: MessageEvent) => { if (e.data?.type === 'notif-open' && e.data.id) void markRead(e.data.id).then(refresh) }
+    document.addEventListener('visibilitychange', onShow)
+    navigator.serviceWorker?.addEventListener('message', onTap)
+    return () => {
+      document.removeEventListener('visibilitychange', onShow)
+      navigator.serviceWorker?.removeEventListener('message', onTap)
+    }
+  }, [qc])
+
+  useEffect(() => {
+    if (!items || document.visibilityState !== 'visible') return
+    const seen = items.filter((n) => !n.read_at && isSeenOn(n.link, pathname, search)).map((n) => n.id)
+    if (seen.length) {
+      void supabase.from('notifications').update({ read_at: new Date().toISOString() }).in('id', seen)
+        .then(({ error }) => { if (!error) void qc.invalidateQueries({ queryKey: ['notifications'] }) })
+    }
+    void navigator.serviceWorker?.getRegistration()
+      .then((reg) => reg?.getNotifications?.())
+      .then((shown) => closeRead(shown ?? [], items))
+      .catch(() => {}) // navigateur sans notifications : rien à retirer
+  }, [items, pathname, search, wake, qc])
 }
 
 export async function markRead(id: string) {

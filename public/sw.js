@@ -19,9 +19,11 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   const link = event.notification.data && event.notification.data.link
   const target = new URL(link ? '#' + link : '', self.registration.scope).href
+  const id = event.notification.tag
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (list) => {
       for (const c of list) {
+        if (id) c.postMessage({ type: 'notif-open', id }) // l'appli la marque comme lue
         if ('focus' in c) {
           await c.focus()
           if ('navigate' in c) { try { await c.navigate(target) } catch { /* ignoré */ } }
