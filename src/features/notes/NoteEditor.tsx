@@ -141,9 +141,38 @@ function Inner({ note, me, onSaveState, onTaskFromText, doc, provider }: {
         )}
       </div>
       <Toolbar editor={editor} onTask={onTaskFromText} />
-      <div className="rounded-b-xl border border-t-0 border-slate-200 bg-white px-5 py-4 dark:border-slate-700 dark:bg-slate-800">
+      <div className="relative rounded-b-xl border border-t-0 border-slate-200 bg-white px-5 py-4 dark:border-slate-700 dark:bg-slate-800">
         <EditorContent editor={editor} />
+        <LinkBubble editor={editor} />
       </div>
+    </div>
+  )
+}
+
+// Un clic dans un lien place le curseur (pour écrire) : cette bulle, sous le lien, permet de l’ouvrir.
+function LinkBubble({ editor }: { editor: Editor | null }) {
+  const anchor = useRef<HTMLDivElement>(null)
+  const [link, setLink] = useState<{ href: string; top: number; left: number } | null>(null)
+  useEffect(() => {
+    if (!editor) return
+    const update = () => {
+      const href = String(editor.getAttributes('link').href ?? '')
+      const box = anchor.current?.parentElement
+      if (!box || !editor.isActive('link') || !/^https?:\/\//i.test(href)) return setLink(null)
+      const at = editor.view.coordsAtPos(editor.state.selection.from)
+      const r = box.getBoundingClientRect()
+      setLink({ href, top: at.bottom - r.top + 6, left: Math.max(8, Math.min(at.left - r.left, r.width - 160)) })
+    }
+    editor.on('selectionUpdate', update)
+    editor.on('update', update)
+    return () => { editor.off('selectionUpdate', update); editor.off('update', update) }
+  }, [editor])
+  return (
+    <div ref={anchor}>
+      {link && (
+        <a href={link.href} target="_blank" rel="noreferrer" style={{ top: link.top, left: link.left }}
+          className="absolute z-10 whitespace-nowrap rounded-md bg-indigo-600 px-2.5 py-1.5 text-sm font-medium text-white shadow-lg hover:bg-indigo-500">Ouvrir le lien ↗</a>
+      )}
     </div>
   )
 }
