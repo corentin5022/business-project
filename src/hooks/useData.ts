@@ -46,7 +46,7 @@ export function useMembers(workspaceId: string | undefined) {
       // La table des membres et celle des profils sont liées via auth.users : on fait deux requêtes.
       const { data: members, error } = await supabase
         .from('workspace_members')
-        .select('user_id, role')
+        .select('user_id, role, created_at')
         .eq('workspace_id', workspaceId!)
       if (error) throw error
       const { data: profiles, error: e2 } = await supabase
@@ -57,6 +57,7 @@ export function useMembers(workspaceId: string | undefined) {
       return members.map((m) => ({
         user_id: m.user_id,
         role: m.role,
+        created_at: m.created_at as string,
         profiles: (profiles as Profile[]).find((p) => p.id === m.user_id) ?? null,
       })) as Member[]
     },

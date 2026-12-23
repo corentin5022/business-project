@@ -88,7 +88,7 @@ function createWindow() {
     win.webContents.on('did-finish-load', async () => {
       await new Promise((r) => setTimeout(r, 1500))
       const report = await win!.webContents.executeJavaScript(
-        `JSON.stringify({ href: location.protocol + "//" + location.host, title: document.title, desktopBridge: typeof window.desktop, isDesktop: window.desktop && window.desktop.isDesktop, notification: typeof Notification, permission: Notification.permission, root: document.getElementById('root').children.length > 0 })`,
+        `JSON.stringify({ href: location.protocol + "//" + location.host, title: document.title, desktopBridge: typeof window.desktop, isDesktop: window.desktop && window.desktop.isDesktop, notification: typeof Notification, permission: Notification.permission, badge: typeof window.desktop?.setBadge, badgeSent: window.desktop?.setBadge?.(3, "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpr5wAAAABJRU5ErkJggg==") === undefined, root: document.getElementById('root').children.length > 0 })`,
       )
       console.log('SMOKE_REPORT ' + report)
       quitting = true
@@ -111,7 +111,18 @@ function createTray() {
   tray.on('click', showWindow)
 }
 
+// Nombre de nouveautés sur l'icône. Les valeurs viennent de la page : on les vérifie.
+function setBadge(_e: unknown, count: unknown, image: unknown) {
+  const n = typeof count === 'number' && Number.isInteger(count) && count > 0 ? Math.min(count, 9999) : 0
+  const label = n ? `${n} nouveauté${n > 1 ? 's' : ''}` : ''
+  tray?.setToolTip(label ? `Business Project — ${label}` : 'Business Project')
+  if (process.platform !== 'win32') { app.setBadgeCount(n); return } // Mac / Linux : chiffre natif
+  const ok = n > 0 && typeof image === 'string' && image.length < 100_000 && image.startsWith('data:image/png;base64,')
+  win?.setOverlayIcon(ok ? nativeImage.createFromDataURL(image as string) : null, label)
+}
+
 app.whenReady().then(() => {
+  ipcMain.on('set-badge', setBadge)
   ipcMain.on('focus-window', showWindow)
   createWindow()
   if (!SMOKE) { createTray(); startAutoUpdate() }

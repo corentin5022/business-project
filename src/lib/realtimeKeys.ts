@@ -15,7 +15,7 @@ export const LIVE_KEYS: Record<string, string[]> = {
   task_comments: ['comments', 'activity', 'search'],
   task_deadline_history: ['history', 'report-moves'],
   channels: ['channels', 'unread', 'messages'],
-  channel_follows: ['follows', 'unread'],
+  channel_follows: ['follows', 'unread', 'channel-readers'],
   messages: ['messages', 'unread', 'activity', 'search'],
   message_reactions: ['messages'],
   polls: ['messages'],

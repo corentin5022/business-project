@@ -6,6 +6,7 @@ import { timeAgo } from '../../lib/dates'
 import type { NoteRow, Profile } from '../../lib/types'
 import { ghostBtn, primaryBtn } from '../../lib/ui'
 import { useAuth } from '../auth/AuthProvider'
+import { NewTag } from '../../components/Fresh'
 
 const MeetingModal = lazy(() => import('./MeetingModal')) // chargé seulement à l'ouverture
 
@@ -47,7 +48,7 @@ export default function NotesList({ workspaceId, projectId, notes, people, meeti
           return (
             <li key={n.id}>
               <Link to={`/notes/${n.id}`} className="block h-full rounded-xl border border-slate-200 bg-white p-4 hover:border-indigo-400 dark:border-slate-700 dark:bg-slate-800">
-                <p className="truncate font-medium">📝 {n.title}</p>
+                <p className="flex items-center font-medium"><span className="truncate">📝 {n.title}</span><NewTag section="notes" at={n.updated_at} by={n.updated_by ?? n.created_by} /></p>
                 <p className="mt-1 line-clamp-2 min-h-10 text-sm text-slate-500">{n.text_content.trim() || 'Note vide'}</p>
                 <p className="mt-2 text-xs text-slate-400">Modifiée par {who} · {timeAgo(n.updated_at)}</p>
               </Link>

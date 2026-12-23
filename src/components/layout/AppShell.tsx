@@ -18,6 +18,9 @@ import { useUnread } from '../../hooks/useChat'
 import { useSectionUnread } from '../../hooks/useSectionUnread'
 import { countFor, sumFor } from '../../lib/badges'
 import Badge from './Badge'
+import { FreshContext } from '../Fresh'
+import { setAppBadge } from '../../lib/appBadge'
+import { pendingShare } from '../../lib/share'
 import { Logo, Ring } from '../ui'
 import InstallBanner from '../InstallBanner'
 import ErrorBoundary from '../ErrorBoundary'
@@ -96,11 +99,17 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
   useRealtimeSync()
   useNotificationListener()
   // Pastilles rouges : messages non lus (chat) + nouveautés des autres sections
-  const news = useSectionUnread(location.pathname)
+  const { counts, fresh } = useSectionUnread(location.pathname)
+  const news = counts ?? new Map<string, number>()
   const count = (to: string) => countFor(to, news, unreadTotal)
   const sum = (pages: { to: string }[]) => sumFor(pages, news, unreadTotal)
   const menuRest = sum([...SECTIONS.calendrier, ...SECTIONS.fichiers, ...SECTIONS.equipe])
   const total = menuRest + sum([...SECTIONS.accueil, ...SECTIONS.chat]) + count('/mes-taches')
+  const counted = !!unread && !!counts // ne pas effacer le chiffre de l'icône avant d'avoir compté
+  useEffect(() => { if (counted) setAppBadge(total) }, [counted, total])
+  useEffect(() => () => setAppBadge(0), []) // déconnexion
+  // Contenu partagé avant d'être connecté : on amène jusqu'à la zone de publication.
+  useEffect(() => { if (pendingShare()) navigate('/actualite') }, [navigate])
 
   const tabs = sectionTabs(location.pathname)
   const entry = (section: Tab[], label: string, Icon: typeof House) => {
@@ -223,7 +232,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
             ))}
           </nav>
         )}
-        <main className="min-w-0 flex-1 p-4 md:p-8" style={{ paddingBottom: 'calc(var(--bottom-bar) + 1rem)' }}>{!location.pathname.startsWith('/chat') && <InstallBanner />}<ErrorBoundary key={location.pathname}><Suspense fallback={<p className="text-sm text-slate-400" role="status">Chargement…</p>}><Outlet /></Suspense></ErrorBoundary></main>
+        <main className="min-w-0 flex-1 p-4 md:p-8" style={{ paddingBottom: 'calc(var(--bottom-bar) + 1rem)' }}>{!location.pathname.startsWith('/chat') && <InstallBanner />}<ErrorBoundary key={location.pathname}><Suspense fallback={<p className="text-sm text-slate-400" role="status">Chargement…</p>}><FreshContext.Provider value={fresh}><Outlet /></FreshContext.Provider></Suspense></ErrorBoundary></main>
       </div>
 
       {/* Barre du bas sur téléphone */}

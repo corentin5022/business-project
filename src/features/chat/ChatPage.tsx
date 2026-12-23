@@ -1,6 +1,7 @@
+import { readersOf } from '../../lib/fresh'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import { frenchError } from '../../lib/errors'
 import { tryWrite } from '../../lib/write'
@@ -56,11 +57,41 @@ export default function ChatPage({ info }: { info: NonNullable<WorkspaceInfo> })
   const repliesOf = (id: string) => messages.filter((m) => m.parent_id === id)
   const lastId = messages[messages.length - 1]?.id
 
+  // repère « Nouveaux messages » : ce qui est arrivé entre ma dernière lecture et l'ouverture du canal
+  const [newRange, setNewRange] = useState<{ channel: string; since: number; until: number } | null>(null)
+  useEffect(() => { setNewRange(null) }, [channel?.id])
+  const firstNew = newRange && newRange.channel === channel?.id
+    ? top.find((m) => m.author_id !== uid && Date.parse(m.created_at) > newRange.since && Date.parse(m.created_at) <= newRange.until)?.id
+    : undefined
+
+  // « Vu par » : jusqu'où chaque membre a lu ce canal
+  const { data: reads } = useQuery({
+    queryKey: ['channel-readers', channel?.id],
+    enabled: !!channel,
+    refetchInterval: 10_000, // la lecture des autres n'arrive pas en direct
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('channel_readers', { p_channel: channel!.id })
+      if (error) throw error
+      return new Map((data as { user_id: string; last_read_at: string }[]).map((r) => [r.user_id, r.last_read_at]))
+    },
+  })
+  const memberIds = useMemo(() => (members ?? []).map((m) => m.user_id), [members])
+  const seenLine = (m: ChatMessage) => {
+    if (!reads) return ''
+    const { seen, all } = readersOf(m.created_at, m.author_id, reads, memberIds)
+    if (all) return 'Vu par tous'
+    return seen.length ? 'Vu par ' + seen.map((id) => people.get(id)?.first_name ?? 'Quelqu’un').join(', ') : 'Pas encore vu'
+  }
+
   // marquer le canal comme lu quand on le regarde (et quand un nouveau message arrive pendant qu'on le regarde)
   useEffect(() => {
     if (!channel) return
     if (document.visibilityState !== 'visible') return
-    supabase.rpc('mark_channel_read', { p_channel: channel.id }).then(() => qc.invalidateQueries({ queryKey: ['unread'] }))
+    const id = channel.id
+    supabase.rpc('mark_channel_read', { p_channel: id }).then(({ data }) => {
+      if (typeof data === 'string') setNewRange((r) => (r?.channel === id ? r : { channel: id, since: Date.parse(data), until: Date.now() + 5000 }))
+      void qc.invalidateQueries({ queryKey: ['unread'] })
+    })
     // les notifications de ce canal (cloche) sont lues aussi, puisqu'on est en train de les lire
     supabase.from('notifications').update({ read_at: new Date().toISOString() })
       .like('link', `/chat/${channel.id}%`).is('read_at', null)
@@ -217,9 +248,11 @@ export default function ChatPage({ info }: { info: NonNullable<WorkspaceInfo> })
                   new Date(m.created_at).getTime() - new Date(prev.created_at).getTime() < 5 * 60_000
                 return (
                   <div key={m.id}>
+                    {m.id === firstNew && <div className="my-2 flex items-center gap-2 text-xs font-semibold text-red-600 dark:text-red-400"><span className="h-px flex-1 bg-red-300 dark:bg-red-500/40" />Nouveaux messages<span className="h-px flex-1 bg-red-300 dark:bg-red-500/40" /></div>}
                     {newDay && <div className="my-3 text-center text-xs first-letter:uppercase text-slate-400">{dayLabel(m.created_at)}</div>}
                     <MessageRow m={m} people={people} uid={uid} isAdmin={info.role === 'admin'} compact={!!sameAuthor} highlighted={target === m.id}
                       replies={repliesOf(m.id).length}
+                      seen={seenLine(m)} showSeen={i === top.length - 1 || !!m.pinned_at}
                       onReact={react} onThread={() => setThread(m.id)} onTask={() => setTaskFor(m)}
                       onChanged={() => qc.invalidateQueries({ queryKey: ['messages', channel.id] })} />
                   </div>
@@ -273,13 +306,14 @@ export default function ChatPage({ info }: { info: NonNullable<WorkspaceInfo> })
   )
 }
 
-function MessageRow({ m, people, uid, isAdmin, compact, highlighted, replies, inThread, onReact, onThread, onTask, onChanged }: {
-  m: ChatMessage; people: Map<string, Profile>; uid: string; isAdmin: boolean; compact: boolean; highlighted: boolean; replies: number; inThread?: boolean
+function MessageRow({ m, people, uid, isAdmin, compact, highlighted, replies, inThread, seen, showSeen, onReact, onThread, onTask, onChanged }: {
+  m: ChatMessage; people: Map<string, Profile>; uid: string; isAdmin: boolean; compact: boolean; highlighted: boolean; replies: number; inThread?: boolean; seen?: string; showSeen?: boolean
   onReact: (m: ChatMessage, e: string) => void; onThread: () => void; onTask: () => void; onChanged: () => void
 }) {
   const author = people.get(m.author_id)
   const [picker, setPicker] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [askSeen, setAskSeen] = useState(false)
   const mine = m.author_id === uid
   const counts = new Map<string, { n: number; mine: boolean }>()
   for (const r of m.message_reactions) {
@@ -344,6 +378,7 @@ function MessageRow({ m, people, uid, isAdmin, compact, highlighted, replies, in
             )}
           </div>
         )}
+        {seen && (showSeen || askSeen) && <p className="mt-0.5 text-right text-[11px] text-slate-400" data-testid="seen">{seen}</p>}
       </div>
       {!editing && (
         <div className="absolute -top-3 right-2 hidden items-center gap-0.5 rounded-lg border border-slate-200 bg-white px-1 py-0.5 text-sm shadow-sm group-hover:flex focus-within:flex dark:border-slate-600 dark:bg-slate-800">
@@ -353,6 +388,7 @@ function MessageRow({ m, people, uid, isAdmin, compact, highlighted, replies, in
             <>
               <button aria-label="Réagir" title="Réagir" onClick={() => setPicker(true)} className="rounded px-1.5 hover:bg-slate-100 dark:hover:bg-slate-700">😊</button>
               {!inThread && <button aria-label="Répondre dans un fil" title="Répondre dans un fil" onClick={onThread} className="rounded px-1.5 hover:bg-slate-100 dark:hover:bg-slate-700">💬</button>}
+              {seen && <button aria-label="Qui a vu ce message" title="Qui a vu ce message" aria-pressed={askSeen} onClick={() => setAskSeen((v) => !v)} className="rounded px-1.5 hover:bg-slate-100 dark:hover:bg-slate-700">👁️</button>}
               {!m.task_id && <button aria-label="Créer une tâche" title="Créer une tâche" onClick={onTask} className="rounded px-1.5 hover:bg-slate-100 dark:hover:bg-slate-700">✅</button>}
               {!inThread && <button aria-label={m.pinned_at ? 'Désépingler' : 'Épingler en haut du canal'} title={m.pinned_at ? 'Désépingler' : 'Épingler en haut du canal'} onClick={pin} className="rounded px-1.5 hover:bg-slate-100 dark:hover:bg-slate-700">{m.pinned_at ? '📍' : '📌'}</button>}
               {mine && !m.poll && <button aria-label="Modifier" title="Modifier" onClick={() => setEditing(true)} className="rounded px-1.5 hover:bg-slate-100 dark:hover:bg-slate-700">✏️</button>}

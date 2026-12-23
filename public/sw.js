@@ -11,6 +11,9 @@ self.addEventListener('push', (event) => {
       tag: data.tag,
       icon: new URL('icon-192.png', self.registration.scope).href,
       data: { link: data.link || null },
+    }).then(async () => {
+      // appli fermée : le chiffre sur l'icône suit les notifications affichées (l'appli le corrige à l'ouverture)
+      if (self.navigator.setAppBadge) await self.navigator.setAppBadge((await self.registration.getNotifications()).length).catch(() => {})
     }),
   )
 })

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ImagePlus, Link2, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
@@ -8,6 +8,7 @@ import { frenchError } from '../../lib/errors'
 import { firstUrl } from '../../lib/quickLinks'
 import { ghostBtn, inputCls, primaryBtn } from '../../lib/ui'
 import LinkPreview from './LinkPreview'
+import { forgetShare, pendingShare } from '../../lib/share'
 
 // Les photos publiées sont rangées dans « Général › Publications ».
 async function publicationsFolder(ws: string, uid: string): Promise<string | undefined> {
@@ -21,7 +22,8 @@ export default function PostComposer({ ws, uid }: { ws: string; uid: string }) {
   const qc = useQueryClient()
   const { data: files = [] } = useFiles({ workspaceId: ws })
   const shortcuts = files.filter((f) => f.url)
-  const [body, setBody] = useState('')
+  const [body, setBody] = useState(() => pendingShare() ?? '') // contenu partagé depuis le téléphone
+  useEffect(() => { forgetShare() }, [])
   const [link, setLink] = useState<{ url: string; name: string } | null>(null) // raccourci joint
   const [adding, setAdding] = useState(false)
   const [typed, setTyped] = useState('')

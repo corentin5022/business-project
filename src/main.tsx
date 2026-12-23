@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import ErrorBoundary from './components/ErrorBoundary'
+import { captureShare } from './lib/share'
+
+captureShare() // « Partager → Business Project » : à faire avant que l'appli lise l'adresse
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

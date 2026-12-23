@@ -4,6 +4,7 @@
   "description": "L'espace de travail de l'équipe : projets, tâches, chat, fichiers et notes.",
   "lang": "fr",
   "start_url": "./",
+  "share_target": { "action": "./", "method": "GET", "params": { "title": "titre_partage", "text": "texte_partage", "url": "lien_partage" } },
   "scope": "./",
   "display": "standalone",
   "orientation": "any",

@@ -13,6 +13,7 @@ import MessageBody from '../chat/MessageBody'
 import FileLink from '../files/FileLink'
 import PreviewModal from '../files/PreviewModal'
 import LinkPreview from './LinkPreview'
+import { NewTag } from '../../components/Fresh'
 
 // Photo affichée directement dans le fil ; les autres fichiers gardent leur étiquette.
 function Attachment({ file }: { file: FileRow }) {
@@ -74,7 +75,7 @@ export default function PostCard({ post, people, uid, isAdmin }: { post: Post; p
       <header className="flex items-center gap-3">
         <Avatar profile={author} size={36} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold">{author ? `${author.first_name} ${author.last_name}` : 'Ancien membre'}</span>
+          <span className="block truncate text-sm font-semibold">{author ? `${author.first_name} ${author.last_name}` : 'Ancien membre'}<NewTag section="actualite" at={post.created_at} by={post.author_id} /></span>
           <span className="block text-xs text-slate-400">{timeAgo(post.created_at)}</span>
         </span>
         {(isAdmin || post.author_id === uid) && <button className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10" aria-label="Supprimer la publication" onClick={() => void remove()}><Trash2 size={15} /></button>}
@@ -96,7 +97,7 @@ export default function PostCard({ post, people, uid, isAdmin }: { post: Post; p
         <div key={c.id} className="flex items-start gap-2">
           <Avatar profile={c.author_id ? people.get(c.author_id) : undefined} size={26} />
           <div className="min-w-0 flex-1 rounded-xl bg-slate-50 px-3 py-1.5 text-sm dark:bg-white/5">
-            <span className="text-xs"><b className="font-semibold">{(c.author_id && people.get(c.author_id)?.first_name) || 'Quelqu’un'}</b> <span className="text-slate-400">· {timeAgo(c.created_at)}</span></span>
+            <span className="text-xs"><b className="font-semibold">{(c.author_id && people.get(c.author_id)?.first_name) || 'Quelqu’un'}</b> <NewTag section="actualite" at={c.created_at} by={c.author_id} /> <span className="text-slate-400">· {timeAgo(c.created_at)}</span></span>
             <p className="whitespace-pre-wrap break-words"><MessageBody body={c.body} people={people} /></p>
           </div>
           {(isAdmin || c.author_id === uid) && <button className="px-1 text-slate-300 hover:text-red-600" aria-label="Supprimer le commentaire" onClick={async () => { await tryWrite(supabase.from('post_comments').delete().eq('id', c.id)); refresh() }}>✕</button>}

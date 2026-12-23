@@ -8,6 +8,7 @@ import { isOverdue } from '../../lib/dates'
 import { unfinishedPrerequisites } from '../../lib/taskRules'
 import { AvatarStack, DueChip, PriorityFlag } from '../../components/ui'
 import { useAuth } from '../auth/AuthProvider'
+import { NewTag } from '../../components/Fresh'
 
 // Une ligne de tâche, réutilisée sur l'accueil et « Mes tâches ».
 // Le rond à gauche termine la tâche d'un clic (sauf si elle est bloquée par un prérequis).
@@ -53,7 +54,7 @@ export default function TaskRow({ task, project, people, deps, allTasks, onOpen,
         {done ? <CircleCheck size={20} /> : blocked ? <Lock size={15} /> : <><Circle size={20} strokeWidth={1.8} /><Check size={12} strokeWidth={3} className="absolute opacity-0 transition group-hover:opacity-100" /></>}
       </button>
       <div className="min-w-0 flex-1">
-        <p className={'truncate text-sm font-medium ' + (taskDone ? 'text-slate-400 line-through' : '')}>{task.title}{task.blocked_reason && !taskDone && <span title={task.blocked_reason} className="ml-2 rounded-md bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-500/20 dark:text-red-300">🚧 Bloquée</span>}{task.repeat_every && !taskDone && <span title="Tâche répétée" className="ml-2 text-xs text-slate-400">🔁</span>}{shared > 1 && <span className="tnum ml-2 rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-500 dark:bg-slate-700 dark:text-slate-300" title="Personnes qui ont fini leur part">{partsDone}/{shared}</span>}</p>
+        <p className={'truncate text-sm font-medium ' + (taskDone ? 'text-slate-400 line-through' : '')}>{task.title}{mine && <NewTag section="taches" at={mine.created_at} by={mine.assigned_by} />}{task.blocked_reason && !taskDone && <span title={task.blocked_reason} className="ml-2 rounded-md bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-500/20 dark:text-red-300">🚧 Bloquée</span>}{task.repeat_every && !taskDone && <span title="Tâche répétée" className="ml-2 text-xs text-slate-400">🔁</span>}{shared > 1 && <span className="tnum ml-2 rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-500 dark:bg-slate-700 dark:text-slate-300" title="Personnes qui ont fini leur part">{partsDone}/{shared}</span>}</p>
         <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
           {showProject && project && (
             <span className="flex min-w-0 items-center gap-1.5"><span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: project.color }} /><span className="truncate">{project.name}</span></span>

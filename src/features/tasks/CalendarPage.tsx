@@ -14,6 +14,7 @@ import { slotDayLabel, slotTime, type ScheduleEvent } from '../../lib/schedule'
 import TaskDialog from './TaskDialog'
 import AbsencesDialog from './AbsencesDialog'
 import { useAbsences } from '../../hooks/useExtras'
+import { FreshPanel, useIsNew } from '../../components/Fresh'
 
 export default function CalendarPage({ info }: { info: NonNullable<WorkspaceInfo> }) {
   const { data: tasks = [] } = useTasks()
@@ -26,6 +27,7 @@ export default function CalendarPage({ info }: { info: NonNullable<WorkspaceInfo
   const { data: sched } = useSchedule()
   const { data: absences = [] } = useAbsences(info.workspace.id)
   const [absOpen, setAbsOpen] = useState(false)
+  const isFresh = useIsNew('calendrier')
   const names = useMemo(() => new Map((members ?? []).map((m) => [m.user_id, m.profiles?.first_name ?? ''])), [members])
   const [slot, setSlot] = useState<ScheduleEvent | null>(null)
   const [showSched, setShowSched] = useState(() => localStorage.getItem('bp-show-schedule') !== '0')
@@ -45,6 +47,9 @@ export default function CalendarPage({ info }: { info: NonNullable<WorkspaceInfo
           </label>
         )}
       </div>
+      <FreshPanel title="Nouveaux événements" items={important.filter((e) => isFresh(e.created_at, e.created_by)).map((e) => ({ id: e.id, content: (
+        <button type="button" className="text-left hover:underline" onClick={() => setEvDialog({ event: e })}>★ <b>{e.title}</b> · {new Date(e.starts_at).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</button>
+      ) }))} />
       {sched?.error && showSched && <p role="alert" className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">Emploi du temps indisponible : {sched.error}</p>}
       {slot && (
         <div className="card mb-3 flex items-start gap-3 p-4" role="status">

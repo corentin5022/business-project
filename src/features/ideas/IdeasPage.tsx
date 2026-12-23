@@ -12,6 +12,7 @@ import { useMembers, type WorkspaceInfo } from '../../hooks/useData'
 import { useAuth } from '../auth/AuthProvider'
 import { Empty, PageHeader } from '../../components/ui'
 import Modal from '../../components/ui/Modal'
+import { NewTag } from '../../components/Fresh'
 import type { Profile } from '../../lib/types'
 
 // Boîte à idées : on propose, l'équipe vote, une idée retenue devient une tâche en un clic.
@@ -75,7 +76,7 @@ export default function IdeasPage({ info }: { info: NonNullable<WorkspaceInfo> }
           <ThumbsUp size={16} /><span className="tnum font-semibold">{i.idea_votes.length}</span>
         </button>
         <div className="min-w-0 flex-1">
-          <p className={'font-semibold ' + (i.status === 'rejected' ? 'text-slate-400 line-through' : '')}>{i.title}</p>
+          <p className={'font-semibold ' + (i.status === 'rejected' ? 'text-slate-400 line-through' : '')}>{i.title}<NewTag section="idees" at={i.created_at} by={i.created_by} /></p>
           {i.body && <p className="mt-0.5 whitespace-pre-wrap text-sm text-slate-600 dark:text-slate-300">{i.body}</p>}
           <p className="mt-1 text-xs text-slate-400">{author ? `Proposée par ${author}` : 'Proposée'} · {new Date(i.created_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">

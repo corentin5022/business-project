@@ -1,3 +1,4 @@
+import { FreshPanel, useIsNew } from '../../components/Fresh'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -16,6 +17,7 @@ import { useAbsences } from '../../hooks/useExtras'
 import { REASON_LABELS, dayKey, rangeLabel, upcomingAbsences } from '../../lib/absences'
 
 export default function TeamPage({ info }: { info: NonNullable<WorkspaceInfo> }) {
+  const isFresh = useIsNew('equipe')
   const { data: members } = useMembers(info.workspace.id)
   const { session } = useAuth()
   const { data: allTasks = [] } = useTasks()
@@ -110,6 +112,9 @@ export default function TeamPage({ info }: { info: NonNullable<WorkspaceInfo> })
   return (
     <div className="max-w-2xl">
       <h1 className="text-2xl font-semibold">Équipe</h1>
+      <div className="mt-4">
+        <FreshPanel title="Nouveaux dans l'équipe" items={(members ?? []).filter((m) => isFresh(m.created_at, m.user_id)).map((m) => ({ id: m.user_id, content: <b>{m.profiles?.first_name} {m.profiles?.last_name}</b> }))} />
+      </div>
 
       <section className="mt-6 rounded-2xl bg-white p-5 shadow dark:bg-slate-800">
         <h2 className="font-medium">Inviter un membre</h2>

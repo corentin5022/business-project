@@ -4,4 +4,5 @@ import { contextBridge, ipcRenderer } from 'electron'
 contextBridge.exposeInMainWorld('desktop', {
   isDesktop: true,
   focus: () => ipcRenderer.send('focus-window'),
+  setBadge: (count: number, image: string | null) => ipcRenderer.send('set-badge', count, image),
 })

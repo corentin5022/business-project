@@ -12,6 +12,8 @@ import type { FileRow, Profile } from '../../lib/types'
 import { useAuth } from '../auth/AuthProvider'
 import ExplorerView, { type ExplorerActions } from './ExplorerView'
 import StorageOptimizer from './StorageOptimizer'
+import FileLink from './FileLink'
+import { FreshPanel, useIsNew } from '../../components/Fresh'
 
 // Page « Fichiers » : un explorateur façon Windows (dossiers, icônes/liste, aperçu, compression).
 export default function FilesPage({ info }: { info: NonNullable<WorkspaceInfo> }) {
@@ -26,6 +28,7 @@ export default function FilesPage({ info }: { info: NonNullable<WorkspaceInfo> }
   const quota = useQuery({ queryKey: ['drive-quota'], queryFn: getDriveQuota, staleTime: 60_000, retry: false })
   const people = useMemo(() => new Map<string, Profile>((members ?? []).flatMap((m) => (m.profiles ? [[m.user_id, m.profiles] as [string, Profile]] : []))), [members])
   const isAdmin = info.role === 'admin'
+  const isFresh = useIsNew('fichiers')
 
   const [busy, setBusy] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -114,6 +117,9 @@ export default function FilesPage({ info }: { info: NonNullable<WorkspaceInfo> }
           Compresser les images à l’envoi
         </label>
       </div>
+      <FreshPanel title="Nouveaux fichiers" items={files.filter((f) => !f.message_id && isFresh(f.created_at, f.uploaded_by)).map((f) => ({ id: f.id, content: (
+        <span className="flex flex-wrap items-center gap-2"><FileLink file={f} /><span className="text-xs text-slate-500">{(f.uploaded_by && people.get(f.uploaded_by)?.first_name) || 'Quelqu’un'} · {projects.find((p) => p.id === f.project_id)?.name ?? 'Général'}</span></span>
+      ) }))} />
       <ExplorerView projects={projects} folders={folders} files={files} people={people} uid={uid} isAdmin={isAdmin} quota={quota.data} actions={actions} busy={busy} notice={notice} error={error} />
       {optimizing && <StorageOptimizer files={files} canEdit={canEdit} onClose={() => setOptimizing(false)} />}
     </div>

@@ -12,5 +12,5 @@ interface ImportMeta {
 
 // Pont exposé par Electron (electron/preload.ts). Absent dans le navigateur / la PWA.
 interface Window {
-  desktop?: { isDesktop: true; focus: () => void }
+  desktop?: { isDesktop: true; focus: () => void; setBadge?: (count: number, image: string | null) => void }
 }

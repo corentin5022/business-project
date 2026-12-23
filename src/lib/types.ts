@@ -17,6 +17,7 @@ export type Workspace = {
 export type Member = {
   user_id: string
   role: 'admin' | 'member'
+  created_at?: string
   profiles: Profile | null
 }
 
@@ -52,7 +53,7 @@ export type Task = {
   blocked_by: string | null
   done_at: string | null
   repeat_every: 'weekly' | 'biweekly' | 'monthly' | null
-  task_assignees: { user_id: string; done_at: string | null; done_note: string }[]
+  task_assignees: { user_id: string; done_at: string | null; done_note: string; created_at?: string | null; assigned_by?: string | null }[]
   subtasks: { id: string; done: boolean }[]
 }
 
