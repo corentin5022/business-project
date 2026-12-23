@@ -8,6 +8,7 @@ import type { Channel, ChatMessage, Profile } from '../../lib/types'
 import { useMembers, type WorkspaceInfo } from '../../hooks/useData'
 import { useProjects } from '../../hooks/useProjects'
 import { useChannels, useFollows, useMessages, useUnread } from '../../hooks/useChat'
+import Badge from '../../components/layout/Badge'
 import { useAuth } from '../auth/AuthProvider'
 import Avatar from '../../components/layout/Avatar'
 import Modal from '../../components/ui/Modal'
@@ -168,7 +169,7 @@ export default function ChatPage({ info }: { info: NonNullable<WorkspaceInfo> })
                   className={'flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm ' +
                     (active ? 'bg-indigo-50 font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800')}>
                   <span className={'truncate ' + (n > 0 && !active ? 'font-semibold' : '')}># {c.name}</span>
-                  {n > 0 && !active && <span className="rounded-full bg-indigo-600 px-1.5 text-xs text-white">{n}</span>}
+                  {!active && <Badge n={n} />}
                 </Link>
               )
             })}

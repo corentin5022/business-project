@@ -15,6 +15,9 @@ import NotificationBell from './NotificationBell'
 import { useNotificationListener } from '../../hooks/useNotifications'
 import Avatar from './Avatar'
 import { useUnread } from '../../hooks/useChat'
+import { useSectionUnread } from '../../hooks/useSectionUnread'
+import { countFor, sumFor } from '../../lib/badges'
+import Badge from './Badge'
 import { Logo, Ring } from '../ui'
 import InstallBanner from '../InstallBanner'
 import ErrorBoundary from '../ErrorBoundary'
@@ -92,15 +95,17 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
   }, [navigate])
   useRealtimeSync()
   useNotificationListener()
-
-  const badge = (n: number) => n > 0 && (
-    <span aria-label={`${n} messages non lus`} className="tnum ml-auto rounded-full bg-indigo-600 px-1.5 py-px text-[11px] font-semibold leading-4 text-white">{n}</span>
-  )
+  // Pastilles rouges : messages non lus (chat) + nouveautés des autres sections
+  const news = useSectionUnread(location.pathname)
+  const count = (to: string) => countFor(to, news, unreadTotal)
+  const sum = (pages: { to: string }[]) => sumFor(pages, news, unreadTotal)
+  const menuRest = sum([...SECTIONS.calendrier, ...SECTIONS.fichiers, ...SECTIONS.equipe])
+  const total = menuRest + sum([...SECTIONS.accueil, ...SECTIONS.chat]) + count('/mes-taches')
 
   const tabs = sectionTabs(location.pathname)
-  const entry = (section: Tab[], label: string, Icon: typeof House, extra?: React.ReactNode) => {
+  const entry = (section: Tab[], label: string, Icon: typeof House) => {
     const active = section.some((t) => isOn(location.pathname, t.to))
-    return <Link to={section[0].to} className={navCls({ isActive: active })} aria-current={active ? 'page' : undefined}><Icon size={17} />{label}{extra}</Link>
+    return <Link to={section[0].to} className={navCls({ isActive: active })} aria-current={active ? 'page' : undefined}><Icon size={17} />{label}<Badge n={sum(section)} className="ml-auto" /></Link>
   }
 
   const sidebarContent = (
@@ -117,9 +122,9 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
       <button onClick={() => { setMenuOpen(false); setQuickAdd(true) }} className="mb-2 flex items-center gap-2 rounded-lg border border-dashed border-slate-300 px-2.5 py-1.5 text-sm font-medium text-slate-600 transition hover:border-indigo-400 hover:text-indigo-600 dark:border-white/20 dark:text-slate-300"><Plus size={16} />Nouvelle tâche<kbd className="ml-auto rounded border border-slate-200 px-1 text-[10px] font-medium text-slate-400 dark:border-white/15">N</kbd></button>
       <nav className="flex flex-col gap-0.5" aria-label="Navigation principale">
         {entry(SECTIONS.accueil, 'Accueil', House)}
-        <NavLink to="/mes-taches" className={navCls}><CheckSquare size={17} />Mes tâches</NavLink>
+        <NavLink to="/mes-taches" className={navCls}><CheckSquare size={17} />Mes tâches<Badge n={count('/mes-taches')} className="ml-auto" /></NavLink>
         {entry(SECTIONS.calendrier, 'Calendrier', CalendarDays)}
-        {entry(SECTIONS.chat, 'Chat', MessageSquare, badge(unreadTotal))}
+        {entry(SECTIONS.chat, 'Chat', MessageSquare)}
         {entry(SECTIONS.fichiers, 'Fichiers', FolderOpen)}
         {!bpProject(everyProject) && <NavLink to="/dossier" className={navCls}><BookCheck size={17} />Dossier BP</NavLink>}
       </nav>
@@ -184,7 +189,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
           <button onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu" aria-expanded={menuOpen} title="Ouvrir le menu" className="-ml-1 flex min-w-0 items-center gap-2.5 rounded-lg p-1 text-left hover:bg-slate-100 dark:hover:bg-white/10">
             <span className="relative shrink-0">
               <Logo size={30} />
-              {unreadTotal > 0 && <span aria-label={`${unreadTotal} messages non lus`} className="tnum absolute -right-2 -top-1.5 min-w-4 rounded-full bg-indigo-600 px-1 text-center text-[10px] font-bold leading-4 text-white">{unreadTotal}</span>}
+              <Badge n={total} className="absolute -right-2 -top-1.5" />
             </span>
             <span className="min-w-0">
               <span className="block truncate text-sm font-bold leading-tight">{info.workspace.name}</span>
@@ -213,7 +218,7 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
             {tabs.map((t) => (
               <NavLink key={t.to} to={t.to} end={t.to === '/'}
                 className={({ isActive }) => 'relative flex shrink-0 items-center px-3 text-sm font-medium after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full ' + (isActive ? 'text-indigo-700 after:bg-indigo-600 dark:text-indigo-200 dark:after:bg-indigo-400' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100')}>
-                {t.label}
+                {t.label}<Badge n={count(t.to)} className="ml-1.5" />
               </NavLink>
             ))}
           </nav>
@@ -223,12 +228,12 @@ export default function AppShell({ info }: { info: NonNullable<WorkspaceInfo> })
 
       {/* Barre du bas sur téléphone */}
       <nav aria-label="Navigation rapide" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-slate-200 bg-white/95 backdrop-blur md:hidden dark:border-white/10 dark:bg-slate-900/95" style={{ height: 'var(--bottom-bar)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        <NavLink to="/" end className={tab}><House size={21} />Accueil</NavLink>
-        <NavLink to="/mes-taches" className={tab}><CheckSquare size={21} />Tâches</NavLink>
+        <NavLink to="/" end className={tab}><span className="relative"><House size={21} /><Badge n={sum(SECTIONS.accueil)} className="absolute -right-2.5 -top-1.5" /></span>Accueil</NavLink>
+        <NavLink to="/mes-taches" className={tab}><span className="relative"><CheckSquare size={21} /><Badge n={count('/mes-taches')} className="absolute -right-2.5 -top-1.5" /></span>Tâches</NavLink>
         <NavLink to="/chat" className={tab}>
-          <span className="relative"><MessageSquare size={21} />{unreadTotal > 0 && <span className="tnum absolute -right-2.5 -top-1.5 min-w-4 rounded-full bg-indigo-600 px-1 text-center text-[10px] font-bold leading-4 text-white">{unreadTotal}</span>}</span>Chat
+          <span className="relative"><MessageSquare size={21} /><Badge n={sum(SECTIONS.chat)} className="absolute -right-2.5 -top-1.5" /></span>Chat
         </NavLink>
-        <button onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu (bas de l’écran)" aria-expanded={menuOpen} className="flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400"><Menu size={21} />Menu</button>
+        <button onClick={() => setMenuOpen(true)} aria-label="Ouvrir le menu (bas de l’écran)" aria-expanded={menuOpen} className="flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400"><span className="relative"><Menu size={21} /><Badge n={menuRest} className="absolute -right-2.5 -top-1.5" /></span>Menu</button>
       </nav>
 
       <WriteErrorToast />

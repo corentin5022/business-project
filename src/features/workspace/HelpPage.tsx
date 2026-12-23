@@ -47,6 +47,10 @@ export default function HelpPage({ info }: { info: NonNullable<WorkspaceInfo> })
         <Item title="Les notes">
           <p>Les notes se modifient à plusieurs en même temps, comme dans un document partagé. Après une réunion : sélectionne une phrase (ou place-toi sur la ligne) puis clique sur <strong>« ➕ Tâche »</strong> dans la barre du haut pour la transformer en tâche.</p>
         </Item>
+        <Item title="Les pastilles rouges">
+        <p>Elles comptent ce que les autres ont ajouté et que tu n'as pas encore vu : messages, publications, tâches qu'on t'attribue, événements, idées, fichiers, notes, nouveaux membres.</p>
+        <p>La pastille disparaît dès que tu ouvres la page concernée, sur tous tes appareils. Pour le chat, il faut ouvrir la discussion.</p>
+      </Item>
         <Item title="Les notifications">
           <p>La cloche regroupe tout. Dans <strong>« Notifications → Préférences »</strong>, choisis ce que tu reçois par e-mail et sur ton téléphone, et règle tes <strong>heures calmes</strong> (pas d'e-mail ni de notification téléphone la nuit). Pour les notifications sur iPhone, ajoute d'abord l'appli à l'écran d'accueil.</p>
         </Item>
